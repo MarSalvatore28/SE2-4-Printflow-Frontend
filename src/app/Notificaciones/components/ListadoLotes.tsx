@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, X } from 'lucide-react';
-import VisibilityIcon from '@mui/icons-material/Visibility';
+import { AlertCircle, Eye, Loader2, RotateCcw } from 'lucide-react';
 import DataTable from '@components/Shared/DataTable';
 import { ETIQUETA_ESTADO_LOTE, type EstadoLote, type Lote } from '@app/Notificaciones/types/notificaciones';
 import { EstadoLoteBadge } from '@app/Notificaciones/components/EstadoLoteBadge';
@@ -19,16 +18,16 @@ interface ListadoLotesProps {
 
 const Fecha = ({ valor }: { valor: string | null }) =>
   valor ? (
-    <div className="flex flex-col items-center">
-      <span className="text-xs font-medium text-gray-900 whitespace-nowrap">
+    <div className="flex flex-col tabular-nums">
+      <span className="text-sm text-zinc-900 whitespace-nowrap">
         {new Date(valor).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil', year: 'numeric', month: 'short', day: 'numeric' })}
       </span>
-      <span className="text-xs text-gray-500 whitespace-nowrap">
+      <span className="text-xs text-zinc-500 whitespace-nowrap">
         {new Date(valor).toLocaleTimeString('es-EC', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit' })}
       </span>
     </div>
   ) : (
-    <span className="text-xs text-gray-400">—</span>
+    <span className="text-zinc-400">—</span>
   );
 
 // Lotes recibidos por la ingesta con su estado (S2-05)
@@ -62,7 +61,7 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
       setLotes(await fetchLotes({ estado, cliente_id: cliente?.id_cliente ?? null, desde, hasta }));
       setError(null);
     } catch {
-      setError('No se pudieron cargar los lotes. Intente de nuevo.');
+      setError('No se pudieron cargar los lotes. Inténtalo de nuevo.');
     } finally {
       setCargando(false);
     }
@@ -92,8 +91,8 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
       label: 'Lote',
       render: (l: Lote) => (
         <div className="flex flex-col">
-          <span className="font-mono text-sm text-primary whitespace-nowrap">{l.codigo_referencia}</span>
-          {l.periodo && <span className="text-xs text-gray-500">Período {l.periodo}</span>}
+          <span className="font-mono text-[13px] font-medium text-zinc-900 whitespace-nowrap">{l.codigo_referencia}</span>
+          {l.periodo && <span className="text-xs text-zinc-500 tabular-nums">Período {l.periodo}</span>}
         </div>
       ),
     },
@@ -102,20 +101,19 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
       label: 'Cliente',
       render: (l: Lote) =>
         l.clientes.length ? (
-          <span className="text-sm text-gray-900">{l.clientes.map((c) => c.nombre).join(', ')}</span>
+          <span className="text-sm text-zinc-900">{l.clientes.map((c) => c.nombre).join(', ')}</span>
         ) : (
-          <span className="text-xs text-gray-400">Sin cliente identificado</span>
+          <span className="text-sm text-zinc-400">Sin cliente identificado</span>
         ),
     },
     {
       key: 'estado',
       label: 'Estado',
-      align: 'center' as const,
       render: (l: Lote) => (
-        <div className="flex flex-col items-center gap-1 max-w-[16rem] mx-auto">
+        <div className="flex flex-col items-start gap-1 max-w-[16rem] py-2">
           <EstadoLoteBadge estado={l.estado} title={l.motivo ?? undefined} />
           {l.motivo && l.estado !== 'PENDIENTE' && (
-            <span className="text-xs text-gray-500 line-clamp-2" title={l.motivo}>{l.motivo}</span>
+            <span className="text-xs text-zinc-500 line-clamp-2" title={l.motivo}>{l.motivo}</span>
           )}
         </div>
       ),
@@ -123,62 +121,61 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
     {
       key: 'fecha_recepcion',
       label: 'Fecha de recepción ↓',
-      align: 'center' as const,
       render: (l: Lote) => <Fecha valor={l.fecha_carga} />,
     },
     {
       key: 'fecha_procesamiento',
       label: 'Fecha de procesamiento',
-      align: 'center' as const,
       render: (l: Lote) => <Fecha valor={l.fecha_procesamiento} />,
     },
     {
       key: 'reportes',
       label: 'Reportes',
-      align: 'center' as const,
+      align: 'right' as const,
       render: (l: Lote) => (
-        <div className="flex flex-col items-center text-xs">
-          <span className="font-medium text-gray-900">{l.total_registros_cargados}</span>
-          {l.reportes_con_error > 0 && <span className="text-red-600">{l.reportes_con_error} con error</span>}
+        <div className="flex flex-col items-end tabular-nums">
+          <span className="text-sm text-zinc-900">{l.total_registros_cargados}</span>
+          {l.reportes_con_error > 0 && <span className="text-xs text-red-600">{l.reportes_con_error} con error</span>}
         </div>
       ),
     },
     {
       key: 'detalle',
       label: 'Detalle',
-      align: 'center' as const,
+      align: 'right' as const,
       render: (l: Lote) => (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onVerDetalle(l.id_lote);
           }}
-          className="inline-flex items-center whitespace-nowrap px-2 py-1.5 rounded-md border-2 border-secondary/50 shadow-sm text-xs font-medium text-gray-700 bg-background/20 hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+          className="pf-boton-secundario !h-8 !px-2.5 text-[13px]"
           title="Ver detalle del lote"
         >
-          <VisibilityIcon className="mr-1.5 text-primary" fontSize="small" />
+          <Eye aria-hidden="true" className="h-4 w-4 text-zinc-500" />
           Ver detalle
         </button>
       ),
     },
   ];
 
-  const etiquetaCampo = 'block text-sm font-medium text-gray-700 mb-2';
-  const campo = 'w-full h-[42px] px-3 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary';
+  const etiquetaCampo = 'pf-label';
 
   // Lotes: cargando, el error o la tabla
   const renderLotes = () => {
     if (cargando) {
       return (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          Cargando lotes…
         </div>
       );
     }
     if (error) {
       return (
-        <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100 flex items-center gap-2">
-          <AlertCircle size={20} />
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertCircle aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
           {error}
         </div>
       );
@@ -198,15 +195,15 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
 
   return (
     <div>
-      <div className="mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200" data-testid="filtros-lotes">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-end">
+      <div className="mb-4" data-testid="filtros-lotes">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
           <div>
             <label htmlFor="filtro-estado" className={etiquetaCampo}>Estado</label>
             <select
               id="filtro-estado"
               value={estado}
               onChange={(e) => setEstado(e.target.value as EstadoLote | '')}
-              className={campo}
+              className="pf-select"
             >
               <option value="">Todos los estados</option>
               {ESTADOS.map((e) => (
@@ -232,7 +229,7 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
               value={desde}
               max={hasta || undefined}
               onChange={(e) => setDesde(e.target.value)}
-              className={campo}
+              className="pf-input"
             />
           </div>
           <div>
@@ -243,19 +240,20 @@ export const ListadoLotes = ({ recarga, onVerDetalle }: ListadoLotesProps) => {
               value={hasta}
               min={desde || undefined}
               onChange={(e) => setHasta(e.target.value)}
-              className={campo}
+              className="pf-input"
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs">
-          <span className={rangoInvalido ? 'text-red-600 font-medium' : 'text-gray-500'}>
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs">
+          <span className={rangoInvalido ? 'text-red-600' : 'text-zinc-500'}>
             {rangoInvalido
               ? 'La fecha «desde» no puede ser posterior a la fecha «hasta».'
               : `${lotes.length} lote(s)${sufijoFiltros} · del más reciente al más antiguo`}
           </span>
           {hayFiltros && (
-            <button onClick={limpiarFiltros} className="text-gray-500 hover:text-red-600 flex items-center gap-1">
-              Limpiar filtros <X className="w-3 h-3" />
+            <button type="button" onClick={limpiarFiltros} className="pf-boton-fantasma !h-7 !px-2 text-xs">
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              Limpiar filtros
             </button>
           )}
         </div>

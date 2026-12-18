@@ -4,7 +4,7 @@ import InstalacionFormAction from '@app/maquina_asignacion/components/Asignacion
 import { type InstalacionFormData, type MaquinaSinInstalacion } from '@models/Instalacion/Instalacion.types';
 import { type Client } from '@models/Cliente/cliente.types';
 import { createInstalacion } from '@services/Instalaciones/instalaciones.service';
-import SummarizeIcon from '@mui/icons-material/Summarize';
+import { Tarjeta } from '@components/ui/Tarjeta';
 import ModalConfirmacion from '@components/Shared/ModalConfirmacion';
 import {
     datosDeFormulario,
@@ -39,6 +39,14 @@ const crearInstalaciones = async (
     return { instaladas, errores };
 };
 
+// Un dato del resumen: rótulo pequeño y el valor debajo
+const DatoResumen = ({ rotulo, valor, ancho = false }: { rotulo: string; valor: React.ReactNode; ancho?: boolean }) => (
+    <div className={ancho ? 'md:col-span-2' : ''}>
+        <dt className="text-xs text-zinc-500">{rotulo}</dt>
+        <dd className="mt-0.5 font-medium text-zinc-900">{valor}</dd>
+    </div>
+);
+
 const ResumenInstalacion = ({
     multipleSelection,
     maquinasConIP,
@@ -50,26 +58,24 @@ const ResumenInstalacion = ({
     formData: InstalacionFormData;
     selectedNames: { cliente: string; area: string; contrato: string; maquina: string };
 }) => (
-    <div className="mb-6 p-4 bg-gradient-to-r from-edit/10 to-edit-hover/5 border border-edit-hover rounded-lg">
-        <p className="text-sm font-semibold text-text mb-3 flex items-center gap-2">
-            <SummarizeIcon fontSize="small" /> {multipleSelection && maquinasConIP.length > 1 ? 'Resumen de las instalaciones' : 'Resumen de la instalación'}
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+    <div className="mt-6 border-t border-zinc-200 pt-6">
+        <h3 className="text-sm font-semibold text-zinc-900">
+            {multipleSelection && maquinasConIP.length > 1 ? 'Resumen de las instalaciones' : 'Resumen de la instalación'}
+        </h3>
+        <p className="mt-0.5 text-xs text-zinc-500">Revisa los datos antes de crear.</p>
+        <dl className="mt-4 grid grid-cols-1 gap-x-5 gap-y-3 rounded-md border border-zinc-200 bg-zinc-50/60 p-4 text-sm md:grid-cols-2">
             {multipleSelection ? (
-                <div className="rounded px-3 py-2 md:col-span-2">
-                    <span className="text-gray-600 block text-xs mb-1">Máquinas a instalar:</span>
-                    <span className="font-semibold text-gray-900">{maquinasConIP.length} (Áreas independientes)</span>
-                </div>
+                <DatoResumen ancho rotulo="Máquinas a instalar" valor={<><span className="tabular-nums">{maquinasConIP.length}</span> <span className="font-normal text-zinc-500">(cada una con su área)</span></>} />
             ) : (
                 <>
-                    <div className="rounded px-3 py-2"><span className="text-gray-600 block text-xs mb-1">Máquina:</span><span className="font-semibold text-gray-900">{selectedNames.maquina}</span></div>
-                    <div className="rounded px-3 py-2"><span className="text-gray-600 block text-xs mb-1">Área global:</span><span className="font-semibold uppercase text-gray-900">{selectedNames.area}</span></div>
+                    <DatoResumen rotulo="Máquina" valor={selectedNames.maquina} />
+                    <DatoResumen rotulo="Área" valor={selectedNames.area} />
                 </>
             )}
-            <div className="rounded px-3 py-2 md:col-span-2"><span className="text-gray-600 block text-xs mb-1">Cliente:</span><span className="font-semibold uppercase text-gray-900">{selectedNames.cliente}</span></div>
-            <div className="rounded px-3 py-2 md:col-span-2"><span className="text-gray-600 block text-xs mb-1">Contrato:</span><span className="font-semibold text-gray-900">{selectedNames.contrato}</span></div>
-            <div className="rounded px-3 py-2 md:col-span-2"><span className="text-gray-600 block text-xs mb-1">Fecha de instalación:</span><span className="font-semibold text-gray-900">{fechaCorta(formData.fecha_instalacion)}</span></div>
-        </div>
+            <DatoResumen ancho rotulo="Cliente" valor={selectedNames.cliente} />
+            <DatoResumen ancho rotulo="Contrato" valor={selectedNames.contrato} />
+            <DatoResumen ancho rotulo="Fecha de instalación" valor={<span className="tabular-nums">{fechaCorta(formData.fecha_instalacion)}</span>} />
+        </dl>
     </div>
 );
 
@@ -179,14 +185,14 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
         if (details && details.length > 0) {
             modalContent = (
                 <div className="text-left">
-                    <p className="mb-4 text-center">{message}</p>
-                    <div className="bg-white rounded-lg p-4 border border-gray-200 mt-2 shadow-sm">
-                        <h4 className="text-xs uppercase font-bold text-gray-500 mb-3 tracking-wider">Detalles a corregir:</h4>
-                        <ul className="space-y-3">
+                    <p className="mb-3">{message}</p>
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50/60 p-3.5">
+                        <h4 className="mb-2 text-xs font-medium text-zinc-500">Detalles a corregir</h4>
+                        <ul className="space-y-2">
                             {details.map((item, idx) => (
-                                <li key={idx} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2 text-sm border-b border-gray-100 last:border-0 pb-2 last:pb-0">
-                                    <span className="font-bold text-gray-800 shrink-0">{item.label}:</span>
-                                    <span className="text-gray-600">{item.text}</span>
+                                <li key={idx} className="flex flex-col gap-0.5 border-b border-zinc-200/70 pb-2 text-sm last:border-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-2">
+                                    <span className="shrink-0 font-medium text-zinc-900">{item.label}:</span>
+                                    <span className="text-zinc-600">{item.text}</span>
                                 </li>
                             ))}
                         </ul>
@@ -294,7 +300,7 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
         setValidationErrors(errors);
 
         if (Object.keys(errors).length > 0) {
-            mostrarModal('Formulario incompleto', 'Por favor, revise los siguientes campos antes de guardar:', 'warning', detallesDeErrores(errors));
+            mostrarModal('Formulario incompleto', 'Revisa estos campos antes de guardar:', 'warning', detallesDeErrores(errors));
             return false;
         }
         return true;
@@ -321,7 +327,7 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
             const cuantas = instaladas.length === 1 ? 'Se instaló 1 máquina' : `Se instalaron ${instaladas.length} máquinas`;
             mostrarModal('Instalación parcial', `${cuantas}. Las que fallaron siguen en la lista para corregirlas:`, 'warning', details);
         } else {
-            mostrarModal('Error de instalación', 'No se pudo completar la instalación. Revise los errores:', 'warning', details);
+            mostrarModal('Error de instalación', 'No se pudo completar la instalación. Revisa los errores:', 'warning', details);
         }
     };
 
@@ -357,7 +363,11 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
         (multipleSelection ? maquinasConIP.length > 0 : formData.maquina_id > 0 && formData.area_id > 0);
 
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 relative">
+        <Tarjeta
+            titulo={`Nueva instalación${multipleSelection ? ' (múltiple)' : ''}`}
+            descripcion={multipleSelection ? 'Agrega varias máquinas, cada una con su dirección IP y su área.' : 'Instala una máquina en el área de un cliente con un contrato específico.'}
+            className="relative max-w-5xl"
+        >
             <ModalConfirmacion
                 isOpen={modalConfig.isOpen}
                 onClose={handleCloseModal}
@@ -369,26 +379,19 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
                 showCancel={false}
             />
 
-            <div className="mb-6 border-b pb-4">
-                <h2 className="text-xl font-bold text-gray-800">Nueva instalación{multipleSelection ? ' (múltiple)' : ''}</h2>
-                <p className="text-sm text-gray-600 mt-1">
-                    {multipleSelection ? 'Agrega múltiples máquinas con sus respectivas direcciones IP y Áreas' : 'Instala una máquina en el área de un cliente con un contrato específico'}
-                </p>
-            </div>
-
             {submitting && creationProgress.total > 0 && (
-                <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg animate-in slide-in-from-top-2">
-                    <div className="flex items-center justify-between mb-2">
-                        <p className="text-sm font-semibold text-blue-800">Creando instalaciones...</p>
-                        <span className="text-sm text-blue-700 font-bold">{creationProgress.current} / {creationProgress.total}</span>
+                <div role="status" className="mb-5 rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3">
+                    <div className="mb-2 flex items-center justify-between">
+                        <p className="text-sm font-medium text-zinc-800">Creando instalaciones…</p>
+                        <span className="text-sm font-medium tabular-nums text-zinc-600">{creationProgress.current} / {creationProgress.total}</span>
                     </div>
-                    <div className="w-full bg-blue-200 rounded-full h-2.5 overflow-hidden">
-                        <div className="bg-blue-600 h-full rounded-full transition-all duration-500 ease-out" style={{ width: `${(creationProgress.current / creationProgress.total) * 100}%` }} />
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
+                        <div className="h-full rounded-full bg-granate-700 transition-all duration-500 ease-out" style={{ width: `${(creationProgress.current / creationProgress.total) * 100}%` }} />
                     </div>
                 </div>
             )}
 
-            <div className="mb-6">
+            <div>
                 <InstalacionFormFields
                     formData={formData}
                     onSelectCliente={handleSelectCliente}
@@ -431,9 +434,9 @@ export const InstalacionForm: React.FC<InstalacionFormProps> = ({
                 isSubmitting={submitting}
                 isDisabled={!canSubmit}
                 submitLabel={etiquetaEnviar(multipleSelection, maquinasConIP.length)}
-                loadingLabel={creationProgress.total > 0 ? `Creando ${creationProgress.current}/${creationProgress.total}...` : 'Creando instalación...'}
+                loadingLabel={creationProgress.total > 0 ? `Creando ${creationProgress.current}/${creationProgress.total}…` : 'Creando instalación…'}
             />
-        </div>
+        </Tarjeta>
     );
 };
 

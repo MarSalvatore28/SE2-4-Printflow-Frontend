@@ -22,6 +22,11 @@ import { useNotification } from '@context/NotificationContext';
 import { usePermisos } from '@hooks/usePermisos';
 import { useDialogoAccesible } from '@hooks/useDialogoAccesible';
 import { formatNumber } from '@utils/formatUtils';
+import { Boton } from '@components/ui/Boton';
+import { Etiqueta } from '@components/ui/Etiqueta';
+
+// «ERROR» del backend se muestra «Error»; lo que ya viene escrito normal se deja igual
+const textoEstado = (t: string) => (t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t);
 
 interface DetalleLoteModalProps {
   loteId: number | string;
@@ -51,8 +56,8 @@ const fechaCorteDe = (reportes: ReporteStaging[], lote: Lote): string | null => 
 
 const Dato = ({ etiqueta, children }: { etiqueta: string; children: ReactNode }) => (
   <div>
-    <dt className="text-xs font-medium text-gray-500 uppercase tracking-wide">{etiqueta}</dt>
-    <dd className="text-sm text-gray-900 mt-0.5">{children}</dd>
+    <dt className="text-xs text-zinc-500">{etiqueta}</dt>
+    <dd className="text-sm text-zinc-900 mt-0.5">{children}</dd>
   </div>
 );
 
@@ -206,7 +211,7 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) cerrarSiSePuede();
       }}
@@ -214,48 +219,49 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
       <div
         ref={dialogoRef}
         tabIndex={-1}
-        className="bg-white rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col focus:outline-none"
+        className="bg-white rounded-xl border border-zinc-200 shadow-flotante w-full max-w-5xl max-h-[90vh] flex flex-col focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-detalle-lote"
         data-testid="detalle-lote"
       >
         {/* Encabezado */}
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-gray-200">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-200">
           <div className="min-w-0">
-            <h2 id="titulo-detalle-lote" className="text-xl font-bold text-gray-900">Detalle del lote</h2>
+            <h2 id="titulo-detalle-lote" className="text-base font-semibold text-zinc-900">Detalle del lote</h2>
             {lote && (
               <div className="flex flex-wrap items-center gap-2 mt-1">
-                <span className="font-mono text-sm text-primary">{lote.codigo_referencia}</span>
+                <span className="font-mono text-[13px] text-zinc-600">{lote.codigo_referencia}</span>
                 <EstadoLoteBadge estado={lote.estado} title={lote.motivo ?? undefined} />
               </div>
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
             disabled={procesando}
-            className="text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full p-1 disabled:opacity-50"
+            className="pf-boton-icono -mr-1.5"
             aria-label="Cerrar"
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
 
         {/* Contenido */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {cargando && (
-            <div className="flex items-center justify-center gap-2 py-12 text-gray-500">
-              <Loader2 className="w-5 h-5 animate-spin" /> Cargando el lote…
+            <div className="flex items-center justify-center gap-2 py-12 text-sm text-zinc-500">
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Cargando el lote…
             </div>
           )}
 
           {!cargando && errorCarga && (
-            <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-200">{errorCarga}</div>
+            <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errorCarga}</div>
           )}
 
           {!cargando && lote && (
             <>
-              <dl className="grid grid-cols-2 md:grid-cols-3 gap-4 bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4 rounded-lg border border-zinc-200 p-4">
                 <Dato etiqueta="Período">{lote.periodo || '—'}</Dato>
                 <Dato etiqueta="Fecha de recepción">{fechaHora(lote.fecha_carga)}</Dato>
                 <Dato etiqueta="Fecha de procesamiento">{fechaHora(lote.fecha_procesamiento)}</Dato>
@@ -272,27 +278,29 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
               </dl>
 
               {lote.motivo && lote.estado !== 'PENDIENTE' && (
-                <div className="flex gap-2 p-3 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-700">
-                  <span className="font-medium">Motivo:</span> {lote.motivo}
+                <div className="flex gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
+                  <span className="font-medium text-zinc-900">Motivo:</span> {lote.motivo}
                 </div>
               )}
 
               <div ref={resultadoRef} className="scroll-mt-4" aria-hidden="true" />
               {aviso && (
                 <output
-                  className={`flex items-start gap-2 p-3 rounded-lg border text-sm ${aviso.tipo === 'ok'
-                    ? 'bg-green-50 border-green-200 text-green-800'
+                  className={`flex items-start gap-2 rounded-md border px-4 py-3 text-sm ${aviso.tipo === 'ok'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-red-50 border-red-200 text-red-800'}`}
                   data-testid="aviso-lote"
                 >
-                  {aviso.tipo === 'ok' ? <CheckCircle className="w-4 h-4 mt-0.5" /> : <XCircle className="w-4 h-4 mt-0.5" />}
+                  {aviso.tipo === 'ok'
+                    ? <CheckCircle aria-hidden="true" className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    : <XCircle aria-hidden="true" className="h-4 w-4 mt-0.5 flex-shrink-0" />}
                   <span>{aviso.texto}</span>
                 </output>
               )}
 
               {erroresAprobacion.length > 0 && (
-                <div className="p-4 rounded-lg border border-red-200 bg-red-50" data-testid="errores-aprobacion">
-                  <p className="text-sm font-semibold text-red-700 mb-2">
+                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3" data-testid="errores-aprobacion">
+                  <p className="text-sm font-medium text-red-800 mb-2">
                     No se puede aprobar el lote por las siguientes inconsistencias:
                   </p>
                   <ul className="list-disc pl-5 text-sm text-red-800 space-y-1">
@@ -302,94 +310,98 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
               )}
 
               {lote.estado === 'PROCESADO' && (
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-zinc-600">
                   El lote se aprobó el {fechaHora(lote.fecha_aprobacion)}. Sus {lote.reportes_oficiales} reporte(s)
                   ya están en los reportes oficiales.
                 </p>
               )}
               {lote.estado === 'DESCARTADO' && (
-                <p className="text-sm text-gray-600">El lote se rechazó: sus reportes se eliminaron de staging.</p>
+                <p className="text-sm text-zinc-600">El lote se rechazó: sus reportes se eliminaron de staging.</p>
               )}
 
               {enStaging && (
                 <section>
-                  <h3 className="font-semibold text-gray-900 mb-2">Reportes en staging ({reportes.length})</h3>
-                  <div className="overflow-x-auto border border-gray-200 rounded-lg">
-                    <table className="min-w-full text-sm" data-testid="tabla-reportes-lote">
-                      <thead className="bg-secondary/90 text-white">
+                  <h3 className="text-sm font-semibold text-zinc-900 mb-2">
+                    Reportes en staging <span className="font-normal text-zinc-500 tabular-nums">({reportes.length})</span>
+                  </h3>
+                  <div className="overflow-x-auto rounded-lg border border-zinc-200">
+                    <table className="pf-tabla" data-testid="tabla-reportes-lote">
+                      <thead>
                         <tr>
-                          <th className="px-3 py-2 text-left font-medium">Serie</th>
-                          <th className="px-3 py-2 text-left font-medium">IP</th>
-                          <th className="px-3 py-2 text-left font-medium">Cliente</th>
-                          <th className="px-3 py-2 text-right font-medium">Impr. B/N</th>
-                          <th className="px-3 py-2 text-right font-medium">Impr. color</th>
-                          <th className="px-3 py-2 text-right font-medium">Impresiones</th>
-                          <th className="px-3 py-2 text-right font-medium">Copias</th>
-                          <th className="px-3 py-2 text-right font-medium">Total servicio</th>
-                          <th className="px-3 py-2 text-left font-medium">Fecha de corte</th>
-                          <th className="px-3 py-2 text-left font-medium">Estado</th>
+                          <th className="text-left">Serie</th>
+                          <th className="text-left">IP</th>
+                          <th className="text-left">Cliente</th>
+                          <th className="text-right">Impr. B/N</th>
+                          <th className="text-right">Impr. color</th>
+                          <th className="text-right">Impresiones</th>
+                          <th className="text-right">Copias</th>
+                          <th className="text-right">Total servicio</th>
+                          <th className="text-left">Fecha de corte</th>
+                          <th className="text-left">Estado</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100">
+                      <tbody>
                         {reportes.length === 0 && (
-                          <tr><td colSpan={10} className="px-3 py-6 text-center text-gray-500">El lote no tiene reportes en staging.</td></tr>
+                          <tr className="hover:bg-transparent"><td colSpan={10} className="!h-auto py-8 text-center text-zinc-500">El lote no tiene reportes en staging.</td></tr>
                         )}
                         {reportes.map((r) => (
-                          <tr key={r.id_staging_consolidado} className={r.procesar_lectura === false ? 'bg-red-50/60' : ''}>
-                            <td className="px-3 py-2 font-mono whitespace-nowrap">
+                          <tr key={r.id_staging_consolidado} className={r.procesar_lectura === false ? 'bg-red-50/50' : ''}>
+                            <td className="font-mono text-[13px] whitespace-nowrap !text-zinc-900">
                               {r.serie_maquina || '—'}
                               {r.maquina_modelo_nombre && (
-                                <span className="block text-xs text-gray-500 font-sans">{r.maquina_modelo_nombre}</span>
+                                <span className="block text-xs text-zinc-500 font-sans">{r.maquina_modelo_nombre}</span>
                               )}
                             </td>
-                            <td className="px-3 py-2 font-mono whitespace-nowrap">{r.ip_detectada || '—'}</td>
-                            <td className="px-3 py-2">{r.cliente_nombre || <span className="text-gray-400">Sin asignar</span>}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(r.consolidado_impresion_bn)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(r.consolidado_impresion_color)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(r.consolidado_print_total)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums">{formatNumber(r.consolidado_copy_total)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums font-medium">{formatNumber(r.totalservicio)}</td>
-                            <td className="px-3 py-2 whitespace-nowrap">{soloFecha(r.consolidado_fecha_corte)}</td>
-                            <td className="px-3 py-2">
+                            <td className="font-mono text-[13px] whitespace-nowrap">{r.ip_detectada || '—'}</td>
+                            <td>{r.cliente_nombre || <span className="text-zinc-400">Sin asignar</span>}</td>
+                            <td className="text-right tabular-nums">{formatNumber(r.consolidado_impresion_bn)}</td>
+                            <td className="text-right tabular-nums">{formatNumber(r.consolidado_impresion_color)}</td>
+                            <td className="text-right tabular-nums">{formatNumber(r.consolidado_print_total)}</td>
+                            <td className="text-right tabular-nums">{formatNumber(r.consolidado_copy_total)}</td>
+                            <td className="text-right tabular-nums font-medium !text-zinc-900">{formatNumber(r.totalservicio)}</td>
+                            <td className="whitespace-nowrap tabular-nums">{soloFecha(r.consolidado_fecha_corte)}</td>
+                            <td className="py-2">
                               {r.procesar_lectura === false ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-300" title={r.mensaje_aviso ?? undefined}>
-                                  <AlertTriangle size={12} /> {r.estado_maquina || 'ERROR'}
+                                <span className="inline-flex" title={r.mensaje_aviso ?? undefined}>
+                                  <Etiqueta tono="peligro" punto>{textoEstado(r.estado_maquina || 'Error')}</Etiqueta>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-300">
-                                  <CheckCircle size={12} /> {r.estado_maquina || 'Lista'}
-                                </span>
+                                <Etiqueta tono="exito" punto>{textoEstado(r.estado_maquina || 'Lista')}</Etiqueta>
                               )}
                               {/* S3-05: reprocesar (admin y operador); al tercer fallo, descartar o lectura manual */}
                               {r.procesar_lectura === false && puedeAprobarLotes && (
                                 (r.intentos_reproceso ?? 0) < MAX_INTENTOS_REPROCESO ? (
                                   <button
+                                    type="button"
                                     onClick={() => reprocesar(r)}
                                     disabled={procesando}
-                                    className="mt-1 flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md border border-primary/40 text-xs font-medium text-primary bg-white hover:bg-primary/5 disabled:opacity-60"
+                                    className="pf-boton-secundario mt-1.5 !h-7 !px-2 text-xs"
+                                    title={`Intento ${(r.intentos_reproceso ?? 0) + 1} de ${MAX_INTENTOS_REPROCESO}`}
                                     data-testid="boton-reprocesar"
                                   >
                                     {reprocesandoId === r.id_staging_consolidado
-                                      ? <Loader2 size={12} className="animate-spin" />
-                                      : <RotateCcw size={12} />}
-                                    Reprocesar ({(r.intentos_reproceso ?? 0) + 1} de {MAX_INTENTOS_REPROCESO})
+                                      ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                                      : <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
+                                    Reprocesar {(r.intentos_reproceso ?? 0) + 1}/{MAX_INTENTOS_REPROCESO}
                                   </button>
                                 ) : (
-                                  <div className="mt-1 flex flex-wrap gap-1" data-testid="acciones-sin-intentos">
+                                  <div className="mt-1.5 flex flex-wrap gap-1" data-testid="acciones-sin-intentos">
                                     <button
+                                      type="button"
                                       onClick={() => { setAviso(null); setAccion('rechazar'); }}
                                       disabled={procesando}
                                       title="Rechaza el lote: sus reportes se eliminan de staging"
-                                      className="flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md border border-red-300 text-xs font-medium text-red-700 bg-white hover:bg-red-50"
+                                      className="pf-boton-secundario !h-7 !px-2 text-xs !text-red-700 hover:!bg-red-50"
                                     >
-                                      <XCircle size={12} /> Descartar
+                                      <XCircle aria-hidden="true" className="h-3.5 w-3.5" /> Descartar
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={() => navigate(`/lecturas?serie=${encodeURIComponent(r.serie_maquina || '')}`)}
                                       disabled={procesando}
-                                      className="flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md border border-gray-300 text-xs font-medium text-gray-700 bg-white hover:bg-gray-50"
+                                      className="pf-boton-secundario !h-7 !px-2 text-xs"
                                     >
-                                      <ClipboardPen size={12} /> Lectura manual
+                                      <ClipboardPen aria-hidden="true" className="h-3.5 w-3.5" /> Lectura manual
                                     </button>
                                   </div>
                                 )
@@ -405,16 +417,18 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
 
               {enStaging && alertas.length > 0 && (
                 <section data-testid="alertas-lote">
-                  <h3 className="font-semibold text-gray-900 mb-2">Alertas ({alertas.length})</h3>
-                  <ul className="space-y-2">
+                  <h3 className="text-sm font-semibold text-zinc-900 mb-2">
+                    Alertas <span className="font-normal text-zinc-500 tabular-nums">({alertas.length})</span>
+                  </h3>
+                  <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
                     {alertas.map((a, i) => (
-                      <li key={`${a.serie_maquina}-${i}`} className="flex gap-2 p-3 rounded-lg border border-red-200 bg-red-50 text-sm text-red-800">
-                        <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                        <span>
-                          <span className="font-mono font-semibold">{a.serie_maquina || 'Sin serie'}</span>
-                          {a.ip_detectada && <span className="font-mono"> ({a.ip_detectada})</span>}
-                          {' · '}{a.estado_maquina || 'ERROR'}
-                          {a.mensaje_aviso && <span className="block text-red-700">{a.mensaje_aviso}</span>}
+                      <li key={`${a.serie_maquina}-${i}`} className="flex gap-2.5 px-4 py-3 text-sm">
+                        <AlertTriangle aria-hidden="true" className="h-4 w-4 mt-0.5 flex-shrink-0 text-red-600" />
+                        <span className="text-zinc-700">
+                          <span className="font-mono font-medium text-zinc-900">{a.serie_maquina || 'Sin serie'}</span>
+                          {a.ip_detectada && <span className="font-mono text-zinc-500"> ({a.ip_detectada})</span>}
+                          {' · '}{textoEstado(a.estado_maquina || 'Error')}
+                          {a.mensaje_aviso && <span className="block text-zinc-500">{a.mensaje_aviso}</span>}
                         </span>
                       </li>
                     ))}
@@ -424,13 +438,13 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
 
               {enStaging && validacion && (
                 <section data-testid="validacion-lote">
-                  <h3 className="font-semibold text-gray-900 mb-2">Validación</h3>
+                  <h3 className="text-sm font-semibold text-zinc-900 mb-2">Validación</h3>
                   {validacion.esValido ? (
-                    <div className="flex items-center gap-2 p-3 rounded-lg border border-green-200 bg-green-50 text-sm text-green-800">
-                      <CheckCircle className="w-4 h-4" /> El lote está completo y se puede aprobar.
+                    <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                      <CheckCircle aria-hidden="true" className="h-4 w-4 flex-shrink-0" /> El lote está completo y se puede aprobar.
                     </div>
                   ) : (
-                    <div className="p-3 rounded-lg border border-yellow-300 bg-yellow-50 text-sm text-yellow-900">
+                    <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                       <p className="font-medium mb-1">La validación encontró {validacion.errores.length} problema(s):</p>
                       <ul className="list-disc pl-5 space-y-1">
                         {validacion.errores.map((e, i) => <li key={i}>{e}</li>)}
@@ -441,75 +455,59 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
               )}
 
               {accion === 'aprobar' && (
-                <section className="p-4 rounded-lg border border-green-300 bg-green-50 space-y-3">
-                  <p className="text-sm text-green-900">
+                <section className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+                  <p className="text-sm text-zinc-700">
                     Se pasarán los {reportes.length} reporte(s) del lote a los reportes oficiales y se borrarán de staging.
                   </p>
                   {/* El lote se validó con su período: no se puede aprobar en otro mes (el backend responde 409) */}
                   {lote.periodo ? (
-                    <p className="text-sm text-gray-700" data-testid="periodo-lote">
-                      Período del informe: <span className="font-semibold">{lote.periodo}</span>
+                    <p className="text-sm text-zinc-700" data-testid="periodo-lote">
+                      Período del informe: <span className="font-medium text-zinc-900 tabular-nums">{lote.periodo}</span>
                     </p>
                   ) : (
-                    <label className="block text-sm font-medium text-gray-700">
+                    <label className="pf-label">
                       Período del informe<input
                         type="month"
                         value={periodo}
                         onChange={(e) => setPeriodo(e.target.value)}
-                        className="mt-1 block w-48 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                        className="pf-input mt-1.5 !w-48 font-normal"
                         data-testid="periodo-aprobacion"
                       />
                     </label>
                   )}
                   <div className="flex gap-2">
-                    <button
-                      onClick={confirmarAprobacion}
-                      disabled={procesando}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700 disabled:opacity-60"
-                    >
-                      {procesando && <Loader2 className="w-4 h-4 animate-spin" />} Confirmar aprobación
-                    </button>
-                    <button
-                      onClick={() => setAccion(null)}
-                      disabled={procesando}
-                      className="px-4 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
-                    >
+                    <Boton variante="primario" onClick={confirmarAprobacion} cargando={procesando}>
+                      Confirmar aprobación
+                    </Boton>
+                    <Boton variante="fantasma" onClick={() => setAccion(null)} disabled={procesando}>
                       Cancelar
-                    </button>
+                    </Boton>
                   </div>
                 </section>
               )}
 
               {accion === 'rechazar' && (
-                <section className="p-4 rounded-lg border border-red-300 bg-red-50 space-y-3">
-                  <p className="text-sm text-red-900">
+                <section className="rounded-lg border border-red-200 bg-red-50/60 p-4 space-y-3">
+                  <p className="text-sm text-red-800">
                     Al rechazar el lote se eliminan sus reportes de staging. Esta acción no se puede deshacer.
                   </p>
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="pf-label">
                     Motivo del rechazo (opcional)<textarea
                       value={motivo}
                       onChange={(e) => setMotivo(e.target.value)}
                       maxLength={500}
                       rows={2}
-                      className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                      className="pf-input mt-1.5 font-normal"
                       placeholder="Por ejemplo: correo de prueba, máquina equivocada…"
                     />
                   </label>
                   <div className="flex gap-2">
-                    <button
-                      onClick={confirmarRechazo}
-                      disabled={procesando}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-60"
-                    >
-                      {procesando && <Loader2 className="w-4 h-4 animate-spin" />} Confirmar rechazo
-                    </button>
-                    <button
-                      onClick={() => setAccion(null)}
-                      disabled={procesando}
-                      className="px-4 py-2 rounded-md border border-gray-300 text-sm text-gray-700 hover:bg-gray-100"
-                    >
+                    <Boton variante="peligro" onClick={confirmarRechazo} cargando={procesando}>
+                      Confirmar rechazo
+                    </Boton>
+                    <Boton variante="fantasma" onClick={() => setAccion(null)} disabled={procesando}>
                       Cancelar
-                    </button>
+                    </Boton>
                   </div>
                 </section>
               )}
@@ -518,35 +516,34 @@ export const DetalleLoteModal = ({ loteId, onClose, onFechaCorteChange, onLoteAc
         </div>
 
         {/* Pie con acciones */}
-        <div className="flex flex-wrap justify-end gap-2 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-zinc-200 bg-zinc-50 rounded-b-xl">
           {enStaging && !puedeAprobarLotes && (
-            <p className="mr-auto self-center text-xs text-gray-500">Su rol ({etiquetaRol}) solo puede consultar el lote; aprobar o rechazar lo hace un operador o un administrador.</p>
+            <p className="mr-auto text-xs text-zinc-500">Tu rol ({etiquetaRol}) solo puede consultar el lote; aprobar o rechazar lo hace un operador o un administrador.</p>
           )}
+          <Boton variante="secundario" onClick={onClose} disabled={procesando}>
+            Cerrar
+          </Boton>
           {enStaging && accion === null && puedeAprobarLotes && (
             <>
-              <button
+              <Boton
+                variante="secundario"
                 onClick={() => { setAviso(null); setAccion('rechazar'); }}
                 disabled={procesando}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-red-300 text-red-700 bg-white text-sm font-medium hover:bg-red-50"
+                className="!text-red-700 hover:!bg-red-50"
+                icono={<XCircle aria-hidden="true" className="h-4 w-4" />}
               >
-                <XCircle className="w-4 h-4" /> Rechazar
-              </button>
-              <button
+                Rechazar
+              </Boton>
+              <Boton
+                variante="primario"
                 onClick={() => { setAviso(null); setErroresAprobacion([]); setAccion('aprobar'); }}
                 disabled={procesando}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-green-600 text-white text-sm font-medium hover:bg-green-700"
+                icono={<CheckCircle aria-hidden="true" className="h-4 w-4" />}
               >
-                <CheckCircle className="w-4 h-4" /> Aprobar
-              </button>
+                Aprobar
+              </Boton>
             </>
           )}
-          <button
-            onClick={onClose}
-            disabled={procesando}
-            className="px-4 py-2 rounded-md border border-gray-300 text-sm text-gray-700 bg-white hover:bg-gray-100"
-          >
-            Cerrar
-          </button>
         </div>
       </div>
     </div>

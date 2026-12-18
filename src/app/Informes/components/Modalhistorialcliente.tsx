@@ -1,4 +1,5 @@
-import { X, History, Calendar, ArrowRight } from 'lucide-react';
+import { X, History, Calendar, ArrowRight, Loader2 } from 'lucide-react';
+import { EstadoVacio } from '@components/ui/EstadoVacio';
 import { useEffect, useState } from 'react';
 import { getHistorialCliente } from '@services/Clientes/clientes.service';
 import type {
@@ -72,33 +73,32 @@ export const ModalHistorialCliente: React.FC<ModalHistorialClienteProps> = ({
         }
 
         return (
-            <div key={index} className="border-l-4 border-amber-400 bg-gray-50 p-4 rounded-r-lg">
-                <div className="flex items-center gap-2 mb-3">
-                    <Calendar className="h-4 w-4 text-gray-600" />
-                    <span className="text-sm font-medium text-gray-700">
-                        {formatearFecha(cambio.fecha_cambio)}
-                    </span>
+            <li key={index} className="relative pl-6">
+                <span aria-hidden="true" className="absolute left-0 top-1.5 h-2 w-2 rounded-full bg-zinc-300 ring-4 ring-white" />
+                <div className="mb-2 flex items-center gap-1.5 text-xs text-zinc-500 tabular-nums">
+                    <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
+                    {formatearFecha(cambio.fecha_cambio)}
                 </div>
 
-                <div className="space-y-3">
+                <dl className="divide-y divide-zinc-100 rounded-md border border-zinc-200">
                     {cambios.map((c) => (
-                        <div key={c.campo} className="bg-white rounded-md p-3 shadow-sm">
-                            <div className="text-xs font-semibold text-gray-700 mb-2">
+                        <div key={c.campo} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
+                            <dt className="w-28 flex-shrink-0 text-xs font-medium text-zinc-500">
                                 {c.campo}
-                            </div>
-                            <div className="flex items-center gap-3 text-sm">
-                                <span className="flex-1 text-gray-600 line-through">
+                            </dt>
+                            <dd className="flex min-w-0 flex-1 items-center gap-2">
+                                <span className="text-zinc-500 line-through">
                                     {c.anterior}
                                 </span>
-                                <ArrowRight className="h-4 w-4 text-amber-600 flex-shrink-0" />
-                                <span className="flex-1 text-gray-900 font-medium">
+                                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 flex-shrink-0 text-zinc-400" />
+                                <span className="font-medium text-zinc-900">
                                     {c.actual}
                                 </span>
-                            </div>
+                            </dd>
                         </div>
                     ))}
-                </div>
-            </div>
+                </dl>
+            </li>
         );
     };
 
@@ -108,72 +108,67 @@ export const ModalHistorialCliente: React.FC<ModalHistorialClienteProps> = ({
     const renderContenido = () => {
         if (loading) {
             return (
-                <div className="flex items-center justify-center py-12">
-                    <div className="animate-spin rounded-full h-10 w-10 border-4 border-amber-500 border-t-transparent"></div>
+                <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando historial…
                 </div>
             );
         }
         if (historial.length === 0) {
-            return (
-                <div className="text-center py-12">
-                    <div className="bg-gray-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                        <History className="h-8 w-8 text-gray-400" />
-                    </div>
-                    <p className="text-gray-600">No hay cambios registrados</p>
-                </div>
-            );
+            return <EstadoVacio icono={History} titulo="No hay cambios registrados" />;
         }
         return (
-            <div className="space-y-4">
+            <ol className="relative space-y-5 before:absolute before:left-[3px] before:top-2 before:bottom-2 before:w-px before:bg-zinc-200">
                 {historial.map((cambio, index) => renderCambio(cambio, index))}
-            </div>
+            </ol>
         );
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-lg shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col">
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200">
-                    <div className="flex items-center gap-3">
-                        <div className="bg-amber-100 p-2 rounded-lg">
-                            <History className="h-6 w-6 text-amber-700" />
-                        </div>
-                        <div>
-                            <h2 className="text-xl font-bold text-gray-900">
-                                Historial de cambios
-                            </h2>
-                            <p className="text-sm text-gray-600 mt-0.5">
-                                Cliente: <strong>{clienteNombre}</strong>
-                            </p>
-                        </div>
+        <div className="fixed inset-0 bg-zinc-950/40 flex items-center justify-center z-50 p-4">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-historial-cliente"
+                className="bg-white rounded-xl border border-zinc-200 shadow-flotante max-w-3xl w-full max-h-[90vh] flex flex-col"
+            >
+                {/* Encabezado */}
+                <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-zinc-200">
+                    <div className="min-w-0">
+                        <h2 id="titulo-historial-cliente" className="text-base font-semibold text-zinc-900">
+                            Historial de cambios
+                        </h2>
+                        <p className="text-sm text-zinc-500 mt-0.5">
+                            Cliente: <span className="font-medium text-zinc-800">{clienteNombre}</span>
+                        </p>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-lg"
+                        className="pf-boton-icono -mr-1.5"
+                        aria-label="Cerrar"
                     >
-                        <X className="h-5 w-5" />
+                        <X aria-hidden="true" className="h-4 w-4" />
                     </button>
                 </div>
 
-                {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6">
+                {/* Contenido */}
+                <div className="flex-1 overflow-y-auto px-5 py-5">
                     {renderContenido()}
                 </div>
 
-                {/* Footer */}
-                <div className="border-t border-gray-200 p-4 bg-gray-50 rounded-b-lg">
-                    <div className="flex justify-between items-center text-xs text-gray-600">
-                        <span>
-                            Total de cambios: <strong>{historial.length}</strong>
-                        </span>
-                        <button
-                            onClick={onClose}
-                            className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium transition-colors"
-                        >
-                            Cerrar
-                        </button>
-                    </div>
+                {/* Pie */}
+                <div className="flex items-center justify-between gap-4 border-t border-zinc-200 bg-zinc-50 px-5 py-3 rounded-b-xl">
+                    <span className="text-xs text-zinc-500 tabular-nums">
+                        Total de cambios: <span className="font-medium text-zinc-800">{historial.length}</span>
+                    </span>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="pf-boton-secundario"
+                    >
+                        Cerrar
+                    </button>
                 </div>
             </div>
         </div>

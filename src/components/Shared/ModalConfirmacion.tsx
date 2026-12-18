@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle, Info, Trash2 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useDialogoAccesible } from '@hooks/useDialogoAccesible';
 import MarcoDialogo from './MarcoDialogo';
@@ -59,37 +59,13 @@ export default function ModalConfirmacion({
   const getTypeStyles = () => {
     switch (type) {
       case 'delete':
-        return {
-          icon: <Trash2 className="w-12 h-12" />,
-          iconBg: 'bg-red-100',
-          iconColor: 'text-red-600',
-          buttonBg: 'bg-red-600 hover:bg-red-700',
-          borderColor: 'border-red-200',
-        };
+        return { icon: <Trash2 className="w-5 h-5" />, iconoClase: 'bg-red-50 text-red-600 ring-1 ring-red-100', boton: 'pf-boton-peligro' };
       case 'activate':
-        return {
-          icon: <CheckCircle className="w-12 h-12" />,
-          iconBg: 'bg-green-100',
-          iconColor: 'text-green-600',
-          buttonBg: 'bg-green-600 hover:bg-green-700',
-          borderColor: 'border-green-200',
-        };
+        return { icon: <CheckCircle className="w-5 h-5" />, iconoClase: 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100', boton: 'pf-boton-primario' };
       case 'info':
-        return {
-          icon: <AlertCircle className="w-12 h-12" />,
-          iconBg: 'bg-blue-100',
-          iconColor: 'text-blue-600',
-          buttonBg: 'bg-blue-600 hover:bg-blue-700',
-          borderColor: 'border-blue-200',
-        };
+        return { icon: <Info className="w-5 h-5" />, iconoClase: 'bg-sky-50 text-sky-600 ring-1 ring-sky-100', boton: 'pf-boton-primario' };
       default:
-        return {
-          icon: <AlertCircle className="w-12 h-12" />,
-          iconBg: 'bg-yellow-100',
-          iconColor: 'text-yellow-600',
-          buttonBg: 'bg-yellow-600 hover:bg-yellow-700',
-          borderColor: 'border-yellow-200',
-        };
+        return { icon: <AlertCircle className="w-5 h-5" />, iconoClase: 'bg-amber-50 text-amber-600 ring-1 ring-amber-100', boton: 'pf-boton-primario' };
     }
   };
 
@@ -107,36 +83,38 @@ export default function ModalConfirmacion({
       onClose={onClose}
       dialogoRef={dialogoRef}
       icono={styles.icon}
-      iconoClase={`${styles.iconBg} ${styles.iconColor}`}
+      iconoClase={styles.iconoClase}
       titulo={title}
       mensaje={message}
     >
       {showInput && (
-        <div className="mb-6">
+        <div className="mb-5">
           <textarea
             ref={campoRef}
             aria-label={inputPlaceholder || title}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={inputPlaceholder}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-shadow"
+            className="pf-input resize-none"
             rows={3}
           />
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {showCancel && (
           <button
             onClick={onClose}
-            className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all active:scale-95 font-semibold"
+            type="button"
+            className="pf-boton-secundario"
           >
             {cancelText}
           </button>
         )}
         <button
           onClick={handleConfirm}
-          className={`flex-1 px-6 py-3 ${styles.buttonBg} text-white rounded-lg transition-all active:scale-95 font-semibold shadow-md`}
+          type="button"
+          className={styles.boton}
         >
           {confirmText}
         </button>

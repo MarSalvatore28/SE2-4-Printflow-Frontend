@@ -1,34 +1,39 @@
-import type { SvgIconComponent } from '@mui/icons-material';
+import type { LucideIcon } from 'lucide-react';
 
 // ===========================================================================
 // MENU LATERAL. Cada equipo SOLO quita el "// " del inicio de las lineas que
 // terminan con su etiqueta (por ejemplo "// [B-F1]"). La etiqueta se queda.
 // ===========================================================================
 
-import PrintIcon from '@mui/icons-material/Print'; // [A-F1]
-import PeopleAltIcon from '@mui/icons-material/PeopleAlt'; // [B-F1]
-import FactoryIcon from '@mui/icons-material/Factory'; // [B-F1]
-import AssignmentIndIcon from '@mui/icons-material/AssignmentInd'; // [C-F1]
-import NotificationsIcon from '@mui/icons-material/Notifications'; // [B-F2]
-import DescriptionIcon from '@mui/icons-material/Description'; // [B-F3]
-import EditNoteIcon from '@mui/icons-material/EditNote'; // [B-F3]
-import ManageAccountsIcon from '@mui/icons-material/ManageAccounts'; // [B-F4]
+import { Printer } from 'lucide-react'; // [A-F1]
+import { Users, Building2 } from 'lucide-react'; // [B-F1]
+import { Link2 } from 'lucide-react'; // [C-F1]
+import { Inbox } from 'lucide-react'; // [B-F2]
+import { FileBarChart } from 'lucide-react'; // [B-F3]
+import { ClipboardPen } from 'lucide-react'; // [B-F3]
+import { UserCog } from 'lucide-react'; // [B-F4]
+
+// Agrupa el menú: el trabajo de todos los días, los datos que se mantienen y la administración
+export type SeccionMenu = 'Operación' | 'Catálogo' | 'Administración';
 
 export interface Modulo {
   name: string;
   path: string;
-  icon: SvgIconComponent;
+  icon: LucideIcon;
+  seccion: SeccionMenu;
   // Roles que ven el módulo en el menú y pueden abrirlo. Sin roles = todos.
   roles?: string[];
 }
 
+export const SECCIONES: SeccionMenu[] = ['Operación', 'Catálogo', 'Administración'];
+
 export const modulos: Modulo[] = [
-  { name: 'Clientes', path: '/clientes', icon: PeopleAltIcon }, // [B-F1]
-  { name: 'Área', path: '/area', icon: FactoryIcon }, // [B-F1]
-  { name: 'Máquinas', path: '/maquinas', icon: PrintIcon }, // [A-F1]
-  { name: 'Asignaciones', path: '/asignaciones', icon: AssignmentIndIcon }, // [C-F1]
-  { name: 'Informes', path: '/informes', icon: DescriptionIcon }, // [B-F3]
-  { name: 'Lectura manual', path: '/lecturas', icon: EditNoteIcon, roles: ['admin', 'operador'] }, // [B-F3]
-  { name: 'Notificaciones', path: '/notificaciones', icon: NotificationsIcon }, // [B-F2]
-  { name: 'Usuarios', path: '/usuarios', icon: ManageAccountsIcon, roles: ['admin'] }, // [B-F4]
+  { name: 'Notificaciones', path: '/notificaciones', icon: Inbox, seccion: 'Operación' }, // [B-F2]
+  { name: 'Informes', path: '/informes', icon: FileBarChart, seccion: 'Operación' }, // [B-F3]
+  { name: 'Lectura manual', path: '/lecturas', icon: ClipboardPen, seccion: 'Operación', roles: ['admin', 'operador'] }, // [B-F3]
+  { name: 'Clientes', path: '/clientes', icon: Users, seccion: 'Catálogo' }, // [B-F1]
+  { name: 'Áreas', path: '/area', icon: Building2, seccion: 'Catálogo' }, // [B-F1]
+  { name: 'Máquinas', path: '/maquinas', icon: Printer, seccion: 'Catálogo' }, // [A-F1]
+  { name: 'Asignaciones', path: '/asignaciones', icon: Link2, seccion: 'Catálogo' }, // [C-F1]
+  { name: 'Usuarios', path: '/usuarios', icon: UserCog, seccion: 'Administración', roles: ['admin'] }, // [B-F4]
 ];

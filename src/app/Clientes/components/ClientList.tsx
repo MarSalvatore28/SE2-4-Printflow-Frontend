@@ -2,7 +2,8 @@ import React from 'react';
 import DataTable from '@components/Shared/DataTable';
 import type { Client, ClienteParaTabla } from '@models/Cliente/cliente.types';
 
-import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import { Eye } from 'lucide-react';
+import { Etiqueta } from '@components/ui/Etiqueta';
 import { etiquetaFacturacion } from '@app/Clientes/utils/formularioCliente';
 
 interface ClientListProps {
@@ -25,12 +26,12 @@ export const ClientList: React.FC<ClientListProps> = ({
   const columns = [
     {
       key: 'nombre',
-      label: 'Nombre',
+      label: 'Cliente',
       render: (client: Client) => (
-        <div className="flex flex-col">
-          <span className="font-bold text-gray-900 text-sm">{client.nombre}</span>
+        <div className="flex flex-col py-1.5">
+          <span className="font-medium text-zinc-900">{client.nombre}</span>
           {client.razon_social && client.razon_social !== client.nombre && (
-            <span className="text-xs text-gray-500">{client.razon_social}</span>
+            <span className="text-xs text-zinc-500">{client.razon_social}</span>
           )}
         </div>
       )
@@ -39,60 +40,53 @@ export const ClientList: React.FC<ClientListProps> = ({
       key: 'ruc',
       label: 'RUC',
       render: (client: Client) => (
-        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded text-gray-700">
-          {client.ruc || 'N/A'}
-        </span>
+        <span className="tabular-nums text-zinc-600">{client.ruc || '—'}</span>
       )
     },
     {
       key: 'servicios',
       label: 'Servicios',
-      align: 'center' as const,
       render: (client: Client) => (
-        <div className="flex flex-col gap-1 items-center justify-center">
-          <div className="flex flex-wrap gap-1 justify-center max-w-[150px]">
-            {client.tiene_renta && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                Renta
-              </span>
-            )}
-            {client.tiene_software_control && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
-                Software
-              </span>
-            )}
-            {!client.tiene_renta && !client.tiene_software_control && (
-              <span className="text-xs text-gray-400">-</span>
-            )}
-          </div>
+        <div className="flex flex-wrap gap-1">
+          {client.tiene_renta && <Etiqueta>Renta</Etiqueta>}
+          {client.tiene_software_control && <Etiqueta>Software</Etiqueta>}
+          {!client.tiene_renta && !client.tiene_software_control && (
+            <span className="text-zinc-400">—</span>
+          )}
         </div>
       )
     },
     {
       key: 'printer_bill',
       label: 'Contabilización',
-      align: 'center' as const,
       render: (client: Client) => (
-        <div className="flex justify-center items-center">
-          <span className="inline-flex items-center px-3 py-1 rounded-md text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200">
-            {client.id_contrato ? etiquetaFacturacion(client.printer_bill) : 'Sin contrato'}
-          </span>
-        </div>
+        client.id_contrato
+          ? <span className="text-zinc-700">{etiquetaFacturacion(client.printer_bill)}</span>
+          : <Etiqueta tono="aviso" punto>Sin contrato</Etiqueta>
+      )
+    },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: (client: Client) => (
+        (client.activo ?? true)
+          ? <Etiqueta tono="exito" punto>Activo</Etiqueta>
+          : <Etiqueta punto>Inactivo</Etiqueta>
       )
     },
     {
       key: 'acciones',
       label: 'Detalle',
-      align: 'center' as const,
       render: (client: Client) => (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onVerDetalles?.(client);
           }}
-          className="inline-flex items-center px-3 py-1.5 rounded-md border-2 border-secondary/50 shadow-sm text-xs font-medium text-gray-700 bg-background/20 hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+          className="pf-boton-secundario !h-8 !px-2.5 text-[13px]"
         >
-          <VisibilityOutlinedIcon className='w-4 h-4 mr-1.5 text-primary' />
+          <Eye aria-hidden="true" className="h-3.5 w-3.5 text-zinc-500" />
           Ver detalles
         </button>
       )
@@ -101,7 +95,7 @@ export const ClientList: React.FC<ClientListProps> = ({
 
   return (
     <DataTable<ClienteParaTabla>
-      title="Clientes registrados"
+      title="Clientes"
       columns={columns}
       data={clients}
       onEdit={onEdit}

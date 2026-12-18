@@ -1,15 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { X, Bell, CheckCircle, Clock, AlertCircle } from "lucide-react";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ClearIcon from "@mui/icons-material/Clear";
+import { AlertCircle, Check, CheckCheck, Eye, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 import DataTable from "@components/Shared/DataTable";
 import { BuscadorInteligente } from "@components/Shared/BuscadorInteligente";
 import ModalConfirmacion from "@components/Shared/ModalConfirmacion";
 import { ErrorAprobacion, type Lote, type Notificacion } from "@app/Notificaciones/types/notificaciones";
 import { EstadoLoteBadge } from "@app/Notificaciones/components/EstadoLoteBadge";
 import { fetchLotes } from "@services/Notificaciones/Lotes.service";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import DeleteIcon from "@mui/icons-material/Delete";
 import {
   fetchAllNotificaciones,
   getNotificacionesNoLeidas,
@@ -25,19 +21,16 @@ import { ListadoLotes } from "@app/Notificaciones/components/ListadoLotes";
 import { useNotification } from "@context/NotificationContext";
 import { usePermisos } from "@hooks/usePermisos";
 import { filtrarNotificaciones, loteAccionable, notificacionEliminable } from "@app/Notificaciones/utils/notificacionesFiltro";
+import { CLASE_BARRA_PESTANAS, clasePestana } from "@utils/pestanas";
+import { Boton } from "@components/ui/Boton";
+import { EncabezadoPagina } from "@components/ui/EncabezadoPagina";
 
 type Pestana = "todas" | "no-leidas" | "lotes";
 
-const clasePestana = (activa: boolean) =>
-  `px-6 py-3 font-medium text-sm transition-all relative ${activa
-    ? "text-primary border-b-2 border-primary"
-    : "text-gray-500 hover:text-gray-700"
-  }`;
-
 const TEXTOS_TABLA = {
   "no-leidas": { titulo: "Notificaciones no leídas", vacia: "¡Genial! No tienes notificaciones sin leer." },
-  todas: { titulo: "Todas las Notificaciones", vacia: "No hay notificaciones en el sistema." },
-  lotes: { titulo: "Todas las Notificaciones", vacia: "No hay notificaciones en el sistema." },
+  todas: { titulo: "Todas las notificaciones", vacia: "No hay notificaciones en el sistema." },
+  lotes: { titulo: "Todas las notificaciones", vacia: "No hay notificaciones en el sistema." },
 };
 
 // Notificaciones de la pestaña, estado de cada lote y total sin leer
@@ -49,33 +42,27 @@ const cargarNotificaciones = async (pestana: Pestana) => {
   return { data, lotes, total };
 };
 
+// Datos secundarios de la notificación en una línea gris: tipo, lote, registros, período, usuario
 const DetallesNotificacion = ({ notif, lote }: { notif: Notificacion; lote?: Lote }) => (
-  <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-gray-600">
-    {notif.total_registros !== undefined && (
-      <div className="whitespace-nowrap">
-        <span className="font-medium">Registros:</span>{" "}
-        {notif.total_registros}
-      </div>
-    )}
-    {notif.periodo && (
-      <div className="whitespace-nowrap">
-        <span className="font-medium">Período:</span> {notif.periodo}
-      </div>
+  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+    {notif.tipo_nombre && <span className="whitespace-nowrap">{notif.tipo_nombre}</span>}
+    {notif.codigo_lote && (
+      <span className="whitespace-nowrap font-mono text-zinc-600">Lote: {notif.codigo_lote}</span>
     )}
     {lote && (
-      <div className="whitespace-nowrap flex items-center gap-1">
-        <span className="font-medium">Lote:</span>
-        <EstadoLoteBadge
-          estado={lote.estado}
-          title={lote.motivo ?? undefined}
-        />
-      </div>
+      <EstadoLoteBadge
+        estado={lote.estado}
+        title={lote.motivo ?? undefined}
+      />
+    )}
+    {notif.total_registros !== undefined && (
+      <span className="whitespace-nowrap tabular-nums">Registros: {notif.total_registros}</span>
+    )}
+    {notif.periodo && (
+      <span className="whitespace-nowrap tabular-nums">Período: {notif.periodo}</span>
     )}
     {notif.usuario_nombre && (
-      <div className="whitespace-nowrap">
-        <span className="font-medium">Usuario:</span>{" "}
-        {notif.usuario_nombre}
-      </div>
+      <span className="whitespace-nowrap">Usuario: {notif.usuario_nombre}</span>
     )}
   </div>
 );
@@ -135,7 +122,7 @@ const NotificacionesPage = () => {
     } catch (err) {
       console.error("Error fetching notificaciones:", err);
       setError(
-        "Error al cargar las notificaciones. Por favor, intente de nuevo.",
+        "Error al cargar las notificaciones. Inténtalo de nuevo.",
       );
     } finally {
       setLoading(false);
@@ -196,8 +183,8 @@ const NotificacionesPage = () => {
       title: 'Aprobar lote',
       message: (
         <div>
-          <p>¿Estás seguro de <strong>APROBAR</strong> este lote?</p>
-          <p className="mt-2 text-sm text-gray-500">Se moverán los registros a reportes oficiales y se eliminarán de staging.</p>
+          <p>¿Estás seguro de aprobar este lote?</p>
+          <p className="mt-2 text-sm text-zinc-500">Se moverán los registros a reportes oficiales y se eliminarán de staging.</p>
         </div>
       ),
       type: 'activate',
@@ -234,8 +221,8 @@ const NotificacionesPage = () => {
               action: () => setModalOpen(false),
               message: (
                 <div className="text-left mt-2">
-                  <p className="text-red-600 font-semibold mb-3">No se puede aprobar el lote por las siguientes inconsistencias:</p>
-                  <div className="bg-red-50 p-3 rounded border border-red-200 max-h-48 overflow-y-auto">
+                  <p className="text-sm font-medium text-red-700 mb-2">No se puede aprobar el lote por las siguientes inconsistencias:</p>
+                  <div className="bg-red-50 px-3 py-2.5 rounded-md border border-red-200 max-h-48 overflow-y-auto">
                     <ul className="list-disc pl-5 text-sm text-red-800 space-y-1">
                       {listaErrores.map((msg: string, idx: number) => (
                         <li key={idx}>{msg}</li>
@@ -274,20 +261,20 @@ const NotificacionesPage = () => {
       message: (
         <div>
           <p>
-            ¿Estás seguro de <strong>RECHAZAR</strong> este lote?
+            ¿Estás seguro de rechazar este lote?
           </p>
-          <p className="mt-2 text-sm text-red-500">
+          <p className="mt-2 text-sm text-red-700">
             Esta acción es irreversible. Se eliminarán los datos de staging.
           </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Por favor, indique el motivo del rechazo:
+          <p className="mt-1 text-xs text-zinc-500">
+            Indica el motivo del rechazo:
           </p>
         </div>
       ),
       type: "delete",
       confirmText: "Rechazar",
       showInput: true,
-      inputPlaceholder: "Escriba el motivo del rechazo aquí...",
+      inputPlaceholder: "Escribe el motivo del rechazo…",
       action: async (motivoInput) => {
         try {
           await rechazarNotificacion(notif.id_notificacion, motivoInput || undefined);
@@ -376,91 +363,54 @@ const NotificacionesPage = () => {
     }
   }, [version, fetchNotificaciones]);
 
+  const fechaCorta = (fecha: string) =>
+    new Date(fecha).toLocaleDateString("es-EC", { timeZone: 'America/Guayaquil',
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+
   const columns = [
-    {
-      key: "tipo",
-      label: "Tipo",
-      align: "center" as const,
-      render: (notif: Notificacion) => (
-        <div className="flex flex-col items-center gap-1">
-          {notif.tipo_icono && (
-            <span className="text-2xl">{notif.tipo_icono}</span>
-          )}
-          <span className="text-xs font-medium text-gray-600">
-            {notif.tipo_nombre || "Sin tipo"}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "estado",
-      label: "Estado",
-      align: "center" as const,
-      render: (notif: Notificacion) => (
-        <div className="flex justify-center">
-          {!notif.leida ? (
-            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-300">
-              <Clock size={12} className="mr-1" />
-              No leída
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-300">
-              <CheckCircle size={12} className="mr-1" />
-              Leída
-            </span>
-          )}
-        </div>
-      ),
-    },
     {
       key: "contenido",
       label: "Notificación",
       render: (notif: Notificacion) => (
-        <div className="flex flex-col gap-1">
-          <span className="font-bold text-gray-900 text-sm">
-            {notif.titulo}
-          </span>
-          <span className="text-xs text-gray-600">{notif.mensaje}</span>
-          {notif.codigo_lote && (
-            <span className="text-xs text-primary font-mono">
-              Lote: {notif.codigo_lote}
-            </span>
-          )}
+        <div className="flex gap-3 py-3 min-w-[18rem]">
+          <span
+            aria-hidden="true"
+            className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${notif.leida ? "bg-transparent" : "bg-granate-600"}`}
+          />
+          <div className="min-w-0">
+            <span className="sr-only">{notif.leida ? "Leída: " : "No leída: "}</span>
+            <p className={`text-sm ${notif.leida ? "text-zinc-700" : "font-medium text-zinc-900"}`}>
+              {notif.titulo}
+            </p>
+            <p className="mt-0.5 text-[13px] text-zinc-500">{notif.mensaje}</p>
+            <DetallesNotificacion
+              notif={notif}
+              lote={notif.lote_id ? lotesPorId.get(notif.lote_id) : undefined}
+            />
+          </div>
         </div>
-      ),
-    },
-    {
-      key: "detalles",
-      label: "Detalles",
-      align: "center" as const,
-      render: (notif: Notificacion) => (
-        <DetallesNotificacion
-          notif={notif}
-          lote={notif.lote_id ? lotesPorId.get(notif.lote_id) : undefined}
-        />
       ),
     },
     {
       key: "fecha",
       label: "Fecha",
-      align: "center" as const,
+      align: "right" as const,
       render: (notif: Notificacion) => (
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs font-medium text-gray-900 whitespace-nowrap">
-            {new Date(notif.fecha_creacion).toLocaleDateString("es-EC", { timeZone: 'America/Guayaquil',
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
+        <div className="flex flex-col items-end tabular-nums">
+          <span className="text-sm text-zinc-700 whitespace-nowrap">
+            {fechaCorta(notif.fecha_creacion)}
           </span>
-          <span className="text-xs text-gray-500 whitespace-nowrap">
+          <span className="text-xs text-zinc-500 whitespace-nowrap">
             {new Date(notif.fecha_creacion).toLocaleTimeString("es-EC", { timeZone: 'America/Guayaquil',
               hour: "2-digit",
               minute: "2-digit",
             })}
           </span>
           {notif.fecha_lectura && (
-            <span className="text-xs text-green-600 whitespace-nowrap">
+            <span className="text-xs text-zinc-400 whitespace-nowrap">
               Leída:{" "}
               {new Date(notif.fecha_lectura).toLocaleDateString("es-EC", { timeZone: 'America/Guayaquil',
                 month: "short",
@@ -472,67 +422,64 @@ const NotificacionesPage = () => {
       ),
     },
     {
-      key: "ver_detalle",
-      label: "Detalle",
-      align: "center" as const,
+      key: "acciones",
+      label: "Acciones",
+      align: "right" as const,
       render: (notif: Notificacion) => (
-        <div className="flex justify-center">
+        <div className="flex items-center justify-end gap-1">
           {notif.lote_id && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setSelectedLote(notif.lote_id!);
               }}
-              className="inline-flex items-center px-2 py-1.5 rounded-md border-2 border-secondary/50 shadow-sm text-xs font-medium text-gray-700 bg-background/20 hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+              className="pf-boton-secundario !h-8 !px-2.5 text-[13px] mr-1"
               title="Ver detalle del lote"
             >
-              <VisibilityIcon className="w-1 h-1 mr-1.5 text-primary text-xs" />
+              <Eye aria-hidden="true" className="h-4 w-4 text-zinc-500" />
               Ver detalle
             </button>
           )}
-        </div>
-      ),
-    },
-    {
-      key: "acciones",
-      label: "Acciones",
-      align: "center" as const,
-      render: (notif: Notificacion) => (
-        <div className="flex items-center justify-center gap-2">
           {puedeAprobarLotes && loteAccionable(notif, lotesPorId) ? (
             <>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleAprobarLote(notif);
                 }}
-                className="inline-flex items-center p-1.5 border border-green-300 shadow-sm rounded text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                className="pf-boton-icono hover:!bg-emerald-50 hover:!text-emerald-700"
                 title="Aprobar lote"
+                aria-label="Aprobar lote"
               >
-                <CheckCircleIcon />
+                <Check aria-hidden="true" className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleRechazarLote(notif);
                 }}
-                className="inline-flex items-center p-1.5 border border-red-300 shadow-sm rounded text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors"
+                className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600"
                 title="Rechazar lote"
+                aria-label="Rechazar lote"
               >
-                <ClearIcon />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </>
           ) : (
             !notif.leida && (
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   void handleMarcarLeida(notif);
                 }}
-                className="inline-flex items-center px-2 py-1.5 border border-green-300 shadow-sm text-xs font-medium rounded text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                className="pf-boton-fantasma !h-8 !px-2.5 text-[13px]"
                 title="Marcar como leída"
               >
-                <CheckCircle size={14} />
+                <Check aria-hidden="true" className="h-4 w-4" />
                 Marcar leída
               </button>
             )
@@ -540,14 +487,16 @@ const NotificacionesPage = () => {
 
           {notificacionEliminable(notif) && puedeEliminarNotificaciones && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 handleEliminarNotificacion(notif);
               }}
-              className="inline-flex items-center p-1.5 border border-red-300 shadow-sm rounded text-red-700 bg-red-50 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors"
+              className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600"
               title="Eliminar notificación"
+              aria-label="Eliminar notificación"
             >
-              <DeleteIcon />
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -559,15 +508,16 @@ const NotificacionesPage = () => {
   const renderContenido = () => {
     if (loading) {
       return (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          Cargando notificaciones…
         </div>
       );
     }
     if (error) {
       return (
-        <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100 flex items-center gap-2">
-          <AlertCircle size={20} />
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertCircle aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
           {error}
         </div>
       );
@@ -586,54 +536,45 @@ const NotificacionesPage = () => {
   };
 
   return (
-    <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <Bell className="w-8 h-8 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Notificaciones</h1>
-            {totalNoLeidas > 0 && (
-              <p className="text-sm text-gray-600">
-                Tienes{" "}
-                <span className="font-bold text-yellow-600">
-                  {totalNoLeidas}
-                </span>{" "}
-                notificación{totalNoLeidas !== 1 ? "es" : ""} sin leer
-              </p>
-            )}
-          </div>
-        </div>
-
-        {totalNoLeidas > 0 && activeTab === "no-leidas" && (
-          <button
+    <div>
+      <EncabezadoPagina
+        titulo="Notificaciones"
+        descripcion={totalNoLeidas > 0
+          ? `Tienes ${totalNoLeidas} notificación${totalNoLeidas !== 1 ? "es" : ""} sin leer. Aquí también revisas los lotes de contadores que llegan.`
+          : "Avisos del sistema y lotes de contadores que llegan para revisar."}
+        acciones={totalNoLeidas > 0 && activeTab === "no-leidas" ? (
+          <Boton
+            variante="secundario"
+            icono={<CheckCheck aria-hidden="true" className="h-4 w-4" />}
             onClick={handleMarcarTodasLeidas}
-            className="inline-flex items-center px-4 py-2 border border-green-300 shadow-sm text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
           >
-            <CheckCircle size={16} className="mr-2" />
             Marcar todas como leídas
-          </button>
-        )}
-      </div>
+          </Boton>
+        ) : undefined}
+      />
 
-      <div className="flex border-b border-gray-200 mb-6">
+      <div className={CLASE_BARRA_PESTANAS}>
         <button
+          type="button"
           onClick={() => setActiveTab("no-leidas")}
           className={clasePestana(activeTab === "no-leidas")}
         >
-          No Leídas
+          No leídas
           {totalNoLeidas > 0 && (
-            <span className="ml-2 inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">
+            <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-granate-50 px-1.5 text-xs font-medium leading-5 text-granate-700 tabular-nums">
               {totalNoLeidas}
             </span>
           )}
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab("todas")}
           className={clasePestana(activeTab === "todas")}
         >
           Todas
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab("lotes")}
           className={clasePestana(activeTab === "lotes")}
         >
@@ -649,11 +590,11 @@ const NotificacionesPage = () => {
       ) : (
       <>
 
-      <div className="mb-6">
-        <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
+      <div className="mb-4">
+        <div className="flex flex-col md:flex-row gap-3 md:items-end">
           <div className="flex-1 w-full">
-            <label htmlFor="buscar-notificacion" className="block text-sm font-medium text-gray-700 mb-2">
-              Buscar Notificación
+            <label htmlFor="buscar-notificacion" className="pf-label">
+              Buscar notificación
             </label>
             <BuscadorInteligente<Notificacion>
               inputId="buscar-notificacion"
@@ -664,14 +605,14 @@ const NotificacionesPage = () => {
               }}
               renderItem={(notif: Notificacion) => (
                 <div>
-                  <div className="font-medium text-gray-900">
+                  <div className="text-sm font-medium text-zinc-900">
                     {notif.titulo}
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
+                  <div className="text-xs text-zinc-500 mt-0.5">
                     {notif.mensaje}
                   </div>
                   {notif.codigo_lote && (
-                    <div className="text-xs text-primary mt-1 font-mono">
+                    <div className="text-xs text-zinc-600 mt-0.5 font-mono">
                       Lote: {notif.codigo_lote}
                     </div>
                   )}
@@ -688,28 +629,30 @@ const NotificacionesPage = () => {
               }}
               onSearchClick={(term: string) => handleSearch(term)}
             />
-            {filterTerm && (
-              <div className="mt-2 text-xs text-primary font-medium flex items-center justify-between">
-                <span>Filtrado activo: {filterTerm}</span>
-                <button
-                  onClick={() => {
-                    setFilterTerm("");
-                    setFilteredNotificaciones(allNotificaciones);
-                  }}
-                  className="text-gray-400 hover:text-red-500 flex items-center gap-1"
-                >
-                  Limpiar <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
           </div>
-          <button
+          <Boton
+            variante="secundario"
+            icono={<RefreshCw aria-hidden="true" className="h-4 w-4" />}
             onClick={handleRefresh}
-            className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
           >
             Actualizar
-          </button>
+          </Boton>
         </div>
+        {filterTerm && (
+          <div className="mt-2 flex items-center gap-2 text-xs text-zinc-500">
+            <span>Filtrado por «{filterTerm}»</span>
+            <button
+              type="button"
+              onClick={() => {
+                setFilterTerm("");
+                setFilteredNotificaciones(allNotificaciones);
+              }}
+              className="pf-boton-fantasma !h-6 !px-1.5 text-xs"
+            >
+              Limpiar <X aria-hidden="true" className="h-3 w-3" />
+            </button>
+          </div>
+        )}
       </div>
 
       {renderContenido()}

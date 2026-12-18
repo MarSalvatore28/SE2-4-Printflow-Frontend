@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthProvider';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import LoginPage from './app/Auth/pages/LoginPage';
 import { Layout } from './components/layout/Layout';
+import Inicio from './app/Inicio/pages/Inicio.page';
 
 // ===========================================================================
 // LINEAS DE CADA EQUIPO
@@ -36,13 +37,6 @@ const rutas: { path: string; element: ReactNode }[] = [
   { path: 'lecturas', element: <LecturaManualPage /> }, // [B-F3]
   { path: 'usuarios', element: <UsuariosPage /> }, // [B-F4]
 ];
-
-const Inicio = () => (
-  <div>
-    <h2 className="text-2xl font-bold mb-2">PrintFlow</h2>
-    <p>Selecciona un módulo en el menú lateral.</p>
-  </div>
-);
 
 function App() {
   return (

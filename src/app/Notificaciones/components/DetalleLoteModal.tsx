@@ -35,10 +35,10 @@ interface DetalleLoteModalProps {
 const PERIODO_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const fechaHora = (fecha: string | null | undefined) =>
-  fecha ? new Date(fecha).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  fecha ? new Date(fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
 const soloFecha = (fecha: string | null | undefined) =>
-  fecha ? new Date(fecha).toLocaleDateString('es-EC', { dateStyle: 'medium' }) : '—';
+  fecha ? new Date(fecha).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'medium' }) : '—';
 
 // La fecha de corte más reciente de los reportes del lote
 const fechaCorteDe = (reportes: ReporteStaging[], lote: Lote): string | null => {

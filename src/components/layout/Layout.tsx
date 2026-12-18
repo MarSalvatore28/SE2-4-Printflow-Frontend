@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu } from 'lucide-react';
 import { Sidebar } from './Sidebar';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import { LimiteDeError } from '@components/Shared/LimiteDeError';
 import { PermisoRuta } from '@components/auth/PermisoRuta';
 import { NotificationBell } from './NotificationBell';
 
 export const Layout = () => {
     // Solo en celular (menos de 768 px): el menú lateral se abre encima del contenido
     const [menuAbierto, setMenuAbierto] = useState(false);
+    // Cada pantalla con su propio límite de error; al cambiar de ruta se vuelve a intentar
+    const { pathname } = useLocation();
     const botonMenuRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
@@ -53,7 +56,9 @@ export const Layout = () => {
                 </header>
                 <main className="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto">
                     <PermisoRuta>
-                        <Outlet />
+                        <LimiteDeError key={pathname}>
+                            <Outlet />
+                        </LimiteDeError>
                     </PermisoRuta>
                 </main>
             </div>

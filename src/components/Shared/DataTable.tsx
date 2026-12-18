@@ -1,5 +1,6 @@
 import React from 'react';
-import { Edit, Trash2, CheckCircle } from 'lucide-react';
+import { Edit, Trash2, CheckCircle, SearchX } from 'lucide-react';
+import { EstadoVacio } from '@components/ui/EstadoVacio';
 import { Paginacion } from './Paginacion';
 
 interface Column<T> {
@@ -61,93 +62,91 @@ function DataTable<T>({
   }, [data.length]);
 
   return (
-    <div className="max-w-full min-w-0 border-2 border-gray-200 border-outline rounded-lg overflow-hidden">
-      <div className="bg-secondary/90 text-white p-4">
-        <h2 className="font-bold">{title}</h2>
+    <div className="pf-tarjeta max-w-full min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-zinc-200">
+        <h2 className="text-sm font-semibold text-zinc-900">{title}</h2>
+        <span className="text-xs text-zinc-500 tabular-nums">{data.length} {data.length === 1 ? 'registro' : 'registros'}</span>
       </div>
 
       {/* En pantallas angostas la tabla se desplaza a lo ancho dentro de esta caja */}
       <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-100 border-b-2 border-gray-300">
+        <table className="pf-tabla">
+          <thead>
             <tr>
               {columns.map((column) => (
-                <th
-                  key={column.key}
-                  className={`px-3 md:px-6 py-3 text-sm font-semibold text-gray-700 ${CLASE_ALINEACION[column.align ?? 'left']}`}
-                >
+                <th key={column.key} scope="col" className={CLASE_ALINEACION[column.align ?? 'left']}>
                   {column.label}
                 </th>
               ))}
               {showActions && (
-                <th className="px-3 md:px-6 py-3 text-center text-sm font-semibold text-gray-700">
-                  Acciones
+                <th scope="col" className="text-right">
+                  <span className="sr-only">Acciones</span>
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody>
             {dataPaginada.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={totalColumns}
-                  className="px-6 py-8 text-center text-gray-500"
-                >
-                  {emptyMessage}
+              <tr className="hover:bg-transparent">
+                <td colSpan={totalColumns} className="!h-auto">
+                  <EstadoVacio icono={SearchX} titulo={emptyMessage} />
                 </td>
               </tr>
             ) : (
-              dataPaginada.map((item, index) => {
+              dataPaginada.map((item) => {
                 const isActive = getItemStatus ? getItemStatus(item) : true;
 
                 return (
                   <tr
                     key={getItemId(item)}
                     onClick={() => onRowClick?.(item)}
-                    className={`transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-200'}`} 
+                    className={`${onRowClick ? 'cursor-pointer' : ''} ${isActive ? '' : 'text-zinc-400'}`}
                   >
                     {columns.map((column) => (
-                      <td
-                        key={column.key}
-                        className={`px-3 md:px-6 py-4 text-sm ${CLASE_ALINEACION[column.align ?? 'left']}`}
-                      >
+                      <td key={column.key} className={CLASE_ALINEACION[column.align ?? 'left']}>
                         {column.render
                           ? column.render(item)
                           : (item as Record<string, React.ReactNode>)[column.key]}
                       </td>
                     ))}
                     {showActions && (
-                      <td className="px-3 md:px-6 py-4 text-sm text-center">
-                        <div className="flex justify-center gap-2">
+                      <td className="text-right">
+                        <div className="flex justify-end items-center gap-1">
                           {renderAdditionalActions?.(item)}
 
                           {onEdit && (
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); onEdit(item); }}
-                              className="cursor-pointer p-2 bg-edit/20 text-edit border-edit rounded-lg hover:bg-edit/50 transition-colors hover:text-white"
+                              className="pf-boton-icono"
                               title="Editar"
+                              aria-label="Editar"
                             >
-                              <Edit size={18} />
+                              <Edit aria-hidden="true" size={16} />
                             </button>
                           )}
 
                           {isActive && onDelete && (
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); onDelete(item); }}
-                              className="cursor-pointer p-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+                              className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600"
                               title="Eliminar"
+                              aria-label="Eliminar"
                             >
-                              <Trash2 size={18} />
+                              <Trash2 aria-hidden="true" size={16} />
                             </button>
                           )}
 
                           {!isActive && onToggleActive && (
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); onToggleActive(item); }}
-                              className="cursor-pointer p-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors"
+                              className="pf-boton-icono hover:!bg-emerald-50 hover:!text-emerald-700"
                               title="Activar"
+                              aria-label="Activar"
                             >
-                              <CheckCircle size={18} />
+                              <CheckCircle aria-hidden="true" size={16} />
                             </button>
                           )}
                         </div>
@@ -162,7 +161,7 @@ function DataTable<T>({
       </div>
 
       {data.length > rowsPerPage && (
-        <div className="px-4 pb-4">
+        <div className="border-t border-zinc-200 px-4 py-3">
           <Paginacion
             paginaActual={paginaActual}
             totalPaginas={totalPaginas}

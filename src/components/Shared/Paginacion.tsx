@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginacionProps {
   paginaActual: number;
@@ -19,65 +20,70 @@ export const Paginacion: React.FC<PaginacionProps> = ({
   onCambiarPagina,
   nombreEntidad = 'registros'
 }) => {
-  return (
-    <div className="mt-4 flex items-center justify-between border-t-2 border-gray-200 pt-4">
-      <div className="text-sm text-gray-600">
-        Mostrando <span className="font-semibold">{indiceInicio + 1}</span> a{' '}
-        <span className="font-semibold">{Math.min(indiceFin, totalItems)}</span> de{' '}
-        <span className="font-semibold">{totalItems}</span> {nombreEntidad}
-      </div>
+  const claseNumero = (activa: boolean) =>
+    `inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-[13px] font-medium tabular-nums transition-colors ${activa
+      ? 'bg-zinc-900 text-white'
+      : 'text-zinc-600 hover:bg-zinc-100'
+    }`;
 
-      <div className="flex items-center gap-2">
+  return (
+    <nav aria-label="Paginación" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-[13px] text-zinc-500 tabular-nums">
+        <span className="font-medium text-zinc-700">{indiceInicio + 1}–{Math.min(indiceFin, totalItems)}</span> de{' '}
+        <span className="font-medium text-zinc-700">{totalItems}</span> {nombreEntidad}
+      </p>
+
+      <div className="flex items-center gap-1">
         <button
+          type="button"
           onClick={() => onCambiarPagina(paginaActual - 1)}
           disabled={paginaActual === 1}
-          className="cursor-pointer px-3 py-1 border-2 border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="pf-boton-fantasma !h-8 !px-2"
         >
+          <ChevronLeft aria-hidden="true" className="h-4 w-4" />
           Anterior
         </button>
 
-        <div className="flex gap-1">
-          {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((pagina) => {
-            if (
-              pagina === 1 ||
-              pagina === totalPaginas ||
-              (pagina >= paginaActual - 1 && pagina <= paginaActual + 1)
-            ) {
-              return (
-                <button
-                  key={pagina}
-                  onClick={() => onCambiarPagina(pagina)}
-                  className={`cursor-pointer px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                    pagina === paginaActual
-                      ? 'bg-primary text-white cursor-pointer'
-                      : 'border-2 border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer'
-                  }`}
-                >
-                  {pagina}
-                </button>
-              );
-            } else if (
-              pagina === paginaActual - 2 ||
-              pagina === paginaActual + 2
-            ) {
-              return (
-                <span key={pagina} className="px-2 py-1 text-gray-500">
-                  ...
-                </span>
-              );
-            }
-            return null;
-          })}
-        </div>
+        {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((pagina) => {
+          if (
+            pagina === 1 ||
+            pagina === totalPaginas ||
+            (pagina >= paginaActual - 1 && pagina <= paginaActual + 1)
+          ) {
+            return (
+              <button
+                type="button"
+                key={pagina}
+                onClick={() => onCambiarPagina(pagina)}
+                aria-current={pagina === paginaActual ? 'page' : undefined}
+                className={claseNumero(pagina === paginaActual)}
+              >
+                {pagina}
+              </button>
+            );
+          } else if (
+            pagina === paginaActual - 2 ||
+            pagina === paginaActual + 2
+          ) {
+            return (
+              <span key={pagina} aria-hidden="true" className="px-1 text-zinc-400">
+                …
+              </span>
+            );
+          }
+          return null;
+        })}
 
         <button
+          type="button"
           onClick={() => onCambiarPagina(paginaActual + 1)}
           disabled={paginaActual === totalPaginas}
-          className="px-3 py-1 border-2 border-gray-300 rounded-lg text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="pf-boton-fantasma !h-8 !px-2"
         >
           Siguiente
+          <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 };

@@ -254,16 +254,16 @@ export function BuscadorInteligente<T>({
 
     let botonLimpiar: React.ReactNode = null;
     if (loading) {
-        botonLimpiar = <Loader2 aria-hidden="true" className="w-5 h-5 text-primary animate-spin" />;
+        botonLimpiar = <Loader2 aria-hidden="true" className="w-4 h-4 text-zinc-400 animate-spin" />;
     } else if (termino.length > 0) {
         botonLimpiar = (
             <button
                 onClick={handleLimpiar}
-                className="text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
+                className="text-zinc-400 hover:text-zinc-700 transition-colors"
                 type="button"
                 aria-label="Limpiar búsqueda"
             >
-                <X aria-hidden="true" className="w-5 h-5" />
+                <X aria-hidden="true" className="w-4 h-4" />
             </button>
         );
     }
@@ -271,14 +271,14 @@ export function BuscadorInteligente<T>({
     const renderResultados = () => {
         if (error) {
             return (
-                <div className="p-4 text-center text-red-600" role="alert">
+                <div className="px-4 py-3 text-center text-sm text-red-600" role="alert">
                     <p>{error}</p>
                 </div>
             );
         }
         if (resultados.length === 0) {
             return (
-                <div className="p-4 text-center text-gray-500" role="status">
+                <div className="px-4 py-3 text-center text-sm text-zinc-500" role="status">
                     <p>No se encontraron resultados</p>
                 </div>
             );
@@ -295,9 +295,9 @@ export function BuscadorInteligente<T>({
                         tabIndex={-1}
                         onClick={() => handleSeleccionar(item)}
                         onKeyDown={(e) => alTeclearOpcion(e, item)}
-                        className={`px-4 py-2 cursor-pointer transition-colors ${index === indiceSeleccionado
-                                ? 'bg-secondary/10 border-l-4 border-primary'
-                                : 'hover:bg-gray-50'
+                        className={`px-3 py-2 mx-1 rounded-md text-sm cursor-pointer transition-colors ${index === indiceSeleccionado
+                                ? 'bg-zinc-100'
+                                : 'hover:bg-zinc-50'
                             }`}
                         onMouseEnter={() => setIndiceSeleccionado(index)}
                     >
@@ -313,7 +313,7 @@ export function BuscadorInteligente<T>({
             <div className="flex gap-2">
                 <div className="relative flex-1">
                     <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                        <Search aria-hidden="true" className="w-5 h-5 text-gray-400" />
+                        <Search aria-hidden="true" className="w-4 h-4 text-zinc-400" />
                     </div>
 
                     <input
@@ -343,7 +343,7 @@ export function BuscadorInteligente<T>({
                         onFocus={handleInputClick}
                         placeholder={placeholder}
                         disabled={disabled}
-                        className="w-full pl-10 pr-20 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all"
+                        className="pf-input pl-9 pr-16"
                     />
 
                     <div className="absolute inset-y-0 right-0 flex items-center pr-3 gap-1">
@@ -358,11 +358,11 @@ export function BuscadorInteligente<T>({
                                     setMostrarResultados(true);
                                 }
                             }}
-                            className="text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
+                            className="text-zinc-400 hover:text-zinc-700 transition-colors"
                             type="button"
                             aria-label={mostrarResultados ? 'Ocultar opciones' : 'Mostrar opciones'}
                         >
-                            <ChevronDown aria-hidden="true" className={`w-5 h-5 transition-transform ${mostrarResultados ? 'rotate-180' : ''}`} />
+                            <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${mostrarResultados ? 'rotate-180' : ''}`} />
                         </button>
                     </div>
                 </div>
@@ -374,24 +374,24 @@ export function BuscadorInteligente<T>({
                             onSearchClick(termino);
                             setMostrarResultados(false);
                         }}
-                        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors flex items-center gap-2 font-medium"
+                        className="pf-boton-secundario"
                     >
-                        <Search className="w-4 h-4" />
+                        <Search aria-hidden="true" className="w-4 h-4" />
                         Buscar
                     </button>
                 )}
             </div>
 
             {termino.length > 0 && termino.length < minCaracteres && !mostrarResultados && (
-                <div className="absolute z-10 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg p-3">
-                    <p className="text-sm text-gray-500">
+                <div className="absolute z-10 mt-1 w-full bg-white border border-zinc-200 rounded-lg shadow-flotante px-3 py-2.5">
+                    <p className="text-[13px] text-zinc-500">
                         Escribe al menos {minCaracteres} caracteres para buscar
                     </p>
                 </div>
             )}
 
             {mostrarResultados && (
-                <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                <div className="absolute z-50 mt-1 w-full bg-white border border-zinc-200 rounded-lg shadow-flotante max-h-72 overflow-y-auto custom-scrollbar">
                     {renderResultados()}
                 </div>
             )}

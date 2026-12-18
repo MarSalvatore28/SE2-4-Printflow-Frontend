@@ -17,31 +17,14 @@ interface MarcoDialogoProps {
 }
 
 const ESTILOS = `
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  @keyframes pfFondo { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pfDialogo {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  @keyframes popIn {
-    from { opacity: 0; transform: scale(0.95) translateY(10px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
-  @keyframes alertIconAnim {
-    0% { transform: scale(0) rotate(-15deg); opacity: 0; }
-    60% { transform: scale(1.2) rotate(10deg); opacity: 1; }
-    80% { transform: scale(0.9) rotate(-5deg); }
-    100% { transform: scale(1) rotate(0deg); opacity: 1; }
-  }
-  .anim-backdrop {
-    animation: fadeIn 0.2s ease-out forwards;
-  }
-  .anim-modal {
-    animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  .anim-icon {
-    /* Se retrasa 0.1 s para que aparezca justo después del modal */
-    animation: alertIconAnim 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    animation-delay: 0.1s;
-    opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    .anim-backdrop { animation: pfFondo 0.15s ease-out forwards; }
+    .anim-modal { animation: pfDialogo 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   }
 `;
 
@@ -65,7 +48,7 @@ export default function MarcoDialogo({
 
       <div
         role="presentation"
-        className={`fixed inset-0 z-50 flex items-center justify-center bg-black transition-opacity duration-200 ${isOpen ? 'bg-opacity-50 anim-backdrop' : 'bg-opacity-0'}`}
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-150 ${isOpen ? 'bg-zinc-950/40 anim-backdrop' : 'bg-transparent'}`}
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -77,34 +60,33 @@ export default function MarcoDialogo({
           aria-labelledby={idTitulo}
           aria-describedby={idMensaje}
           tabIndex={-1}
-          className={`bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 transition-all duration-200 focus:outline-none ${isOpen ? 'anim-modal opacity-100 scale-100' : 'opacity-0 scale-95 translate-y-4'}`}
+          className={`relative w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-flotante transition-opacity duration-150 focus:outline-none ${isOpen ? 'anim-modal opacity-100' : 'opacity-0'}`}
         >
-          <div className="flex justify-end p-4 pb-0">
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-700 transition-colors bg-gray-100 hover:bg-gray-200 rounded-full p-1"
-              aria-label="Cerrar"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="pf-boton-icono absolute right-3 top-3"
+            aria-label="Cerrar"
+          >
+            <X aria-hidden="true" className="w-4 h-4" />
+          </button>
 
-          <div className="px-8 pb-8 pt-2">
-            <div className="flex justify-center mb-6">
-              <div aria-hidden="true" className={`anim-icon ${iconoClase} p-4 rounded-full shadow-inner`}>
+          <div className="p-6">
+            <div className="flex gap-4">
+              <div aria-hidden="true" className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full ${iconoClase}`}>
                 {icono}
+              </div>
+              <div className="min-w-0 flex-1 pr-6">
+                <h2 id={idTitulo} className="text-base font-semibold text-zinc-900">
+                  {titulo}
+                </h2>
+                <div id={idMensaje} className={`mt-1.5 text-sm leading-relaxed text-zinc-600 ${mensajeClase}`}>
+                  {mensaje}
+                </div>
               </div>
             </div>
 
-            <h2 id={idTitulo} className="text-2xl font-bold text-gray-900 text-center mb-3">
-              {titulo}
-            </h2>
-
-            <div id={idMensaje} className={`text-gray-600 text-center mb-8 leading-relaxed ${mensajeClase}`}>
-              {mensaje}
-            </div>
-
-            {children}
+            <div className="mt-6">{children}</div>
           </div>
         </div>
       </div>

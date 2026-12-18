@@ -6,7 +6,11 @@ import UsuarioList from '@app/Usuarios/components/UsuarioList';
 import UsuarioForm from '@app/Usuarios/components/UsuarioForm';
 import { useAuth } from '@context/AuthContext';
 import { etiquetaRol } from '@utils/permisos';
-import { clasePestana } from '@utils/pestanas';
+import { CLASE_BARRA_PESTANAS, clasePestana } from '@utils/pestanas';
+import { CheckCircle2, Loader2, Plus, RotateCcw, X } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
+import { Tarjeta } from '@components/ui/Tarjeta';
 import { coincide, nombreCompleto, ordenar, textosCambioEstado } from '@app/Usuarios/utils/usuarios';
 import {
     fetchUsuarios,
@@ -21,19 +25,6 @@ type Tab = 'listar' | 'formulario';
 
 const mensajeDe = (err: unknown, porDefecto: string) =>
     err instanceof Error && err.message ? err.message : porDefecto;
-
-const EncabezadoFormulario = ({ editando }: { editando: Usuario | null }) => (
-    <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-800">
-            {editando ? `Editar usuario ${editando.email}` : 'Nuevo usuario'}
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-            {editando
-                ? 'Modifica los datos o el rol. La contraseña solo cambia si escribes una nueva.'
-                : 'El usuario queda activo y puede iniciar sesión con el correo y la contraseña que definas.'}
-        </p>
-    </div>
-);
 
 // Gestión de usuarios y roles (S4-03). Solo admin: el menú y PermisoRuta la ocultan a los demás roles.
 const UsuariosPage = () => {
@@ -72,7 +63,7 @@ const UsuariosPage = () => {
                 setUsuarios(ordenar(listaUsuarios));
                 setRoles(listaRoles);
             } catch (err) {
-                if (!cancelado) setErrorCarga(mensajeDe(err, 'Error al cargar los usuarios. Intente de nuevo.'));
+                if (!cancelado) setErrorCarga(mensajeDe(err, 'Error al cargar los usuarios. Inténtalo de nuevo.'));
             } finally {
                 if (!cancelado) setLoading(false);
             }
@@ -86,7 +77,7 @@ const UsuariosPage = () => {
             setUsuarios(ordenar(await fetchUsuarios()));
             setErrorCarga(null);
         } catch (err) {
-            setErrorCarga(mensajeDe(err, 'Error al cargar los usuarios. Intente de nuevo.'));
+            setErrorCarga(mensajeDe(err, 'Error al cargar los usuarios. Inténtalo de nuevo.'));
         } finally {
             setLoading(false);
         }
@@ -194,14 +185,15 @@ const UsuariosPage = () => {
     const renderLista = () => {
         if (loading) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando usuarios…
                 </div>
             );
         }
         if (errorCarga) {
             return (
-                <div role="alert" className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {errorCarga}
                 </div>
             );
@@ -218,117 +210,132 @@ const UsuariosPage = () => {
     };
 
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de usuarios</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Usuarios"
+                descripcion="Quién entra a PrintFlow y qué puede hacer según su rol."
+                acciones={activeTab === 'listar' ? (
+                    <Boton variante="primario" icono={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={abrirNuevo}>
+                        Nuevo usuario
+                    </Boton>
+                ) : undefined}
+            />
 
-            <div className="flex flex-wrap border-b border-gray-100 p-2 gap-2 md:gap-4">
-                <button onClick={() => setActiveTab('listar')} className={clasePestana(activeTab === 'listar')}>
-                    Listar
+            <div className={CLASE_BARRA_PESTANAS}>
+                <button type="button" onClick={() => setActiveTab('listar')} className={clasePestana(activeTab === 'listar')}>
+                    Listado
                 </button>
-                <button onClick={abrirNuevo} className={clasePestana(activeTab === 'formulario')}>
-                    {activeTab === 'formulario' && editando ? 'Editar usuario' : 'Agregar'}
+                <button type="button" onClick={abrirNuevo} className={clasePestana(activeTab === 'formulario')}>
+                    {activeTab === 'formulario' && editando ? 'Editar usuario' : 'Nuevo usuario'}
                 </button>
             </div>
 
-            <div className="py-4 md:p-8 min-h-[400px]">
-                {activeTab === 'formulario' ? (
-                    <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8">
-                        <EncabezadoFormulario editando={editando} />
+            {activeTab === 'formulario' ? (
+                <Tarjeta
+                    titulo={editando ? `Editar usuario ${editando.email}` : 'Nuevo usuario'}
+                    descripcion={editando
+                        ? 'Modifica los datos o el rol. La contraseña solo cambia si escribes una nueva.'
+                        : 'El usuario queda activo y puede iniciar sesión con el correo y la contraseña que definas.'}
+                    className="max-w-4xl"
+                >
+                    <UsuarioForm
+                        key={formKey}
+                        usuario={editando}
+                        roles={roles}
+                        esUsted={!!editando && editando.id_usuario === idSesion}
+                        isSubmitting={guardando}
+                        errorApi={errorForm}
+                        onSave={guardar}
+                        onCancel={cancelarFormulario}
+                    />
+                </Tarjeta>
+            ) : (
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col md:flex-row gap-3 md:items-center">
+                        <div className="flex-1 w-full">
+                            <label htmlFor="buscar-usuario" className="sr-only">
+                                Buscar usuario (nombre, correo o rol)
+                            </label>
+                            <BuscadorInteligente<Usuario>
+                                inputId="buscar-usuario"
+                                key={buscadorKey}
+                                placeholder="Buscar por nombre, correo o rol…"
+                                buscarFn={async (t) => usuarios.filter(u => coincide(u, t))}
+                                itemsCompletos={usuarios}
+                                getItemKey={(u) => u.id_usuario}
+                                getItemLabel={(u) => u.email}
+                                onSeleccionar={(u) => {
+                                    setFiltroId(u.id_usuario);
+                                    setFiltroTermino('');
+                                }}
+                                onEnter={(t) => { setFiltroId(null); setFiltroTermino(t.trim()); }}
+                                onSearchClick={(t) => { setFiltroId(null); setFiltroTermino(t.trim()); }}
+                                onClear={() => { setFiltroId(null); setFiltroTermino(''); }}
+                                onInputChange={() => { if (filtroId) setFiltroId(null); }}
+                                renderItem={(u) => (
+                                    <div className="flex min-w-0 flex-col">
+                                        <span className="truncate text-sm font-medium text-zinc-900">{nombreCompleto(u)}</span>
+                                        <span className="truncate text-xs text-zinc-500">
+                                            {u.email} · {etiquetaRol(u.rol)}{!u.activo ? ' · Inactivo' : ''}
+                                        </span>
+                                    </div>
+                                )}
+                            />
+                        </div>
 
-                        <hr className="border-gray-200 mb-8" />
+                        <div className="flex items-center h-9 px-3 bg-white rounded-md border border-zinc-300 shadow-sm">
+                            <input
+                                id="mostrarInactivos"
+                                type="checkbox"
+                                checked={mostrarInactivos}
+                                onChange={(e) => setMostrarInactivos(e.target.checked)}
+                                className="h-4 w-4 rounded border-zinc-300 accent-granate-700"
+                            />
+                            <label htmlFor="mostrarInactivos" className="ml-2 text-sm text-zinc-700 cursor-pointer select-none whitespace-nowrap">
+                                Mostrar inactivos
+                            </label>
+                        </div>
 
-                        <UsuarioForm
-                            key={formKey}
-                            usuario={editando}
-                            roles={roles}
-                            esUsted={!!editando && editando.id_usuario === idSesion}
-                            isSubmitting={guardando}
-                            errorApi={errorForm}
-                            onSave={guardar}
-                            onCancel={cancelarFormulario}
-                        />
+                        <button
+                            type="button"
+                            onClick={() => { limpiarFiltros(); void recargarUsuarios(); }}
+                            className="pf-boton-fantasma"
+                        >
+                            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                            Quitar filtros
+                        </button>
                     </div>
-                ) : (
-                    <div className="flex flex-col gap-6">
-                        <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <div className="flex-1 w-full">
-                                <label htmlFor="buscar-usuario" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Buscar usuario (nombre, correo o rol)
-                                </label>
-                                <BuscadorInteligente<Usuario>
-                                    inputId="buscar-usuario"
-                                    key={buscadorKey}
-                                    placeholder="Ej: María, operador@printflow.local, auditor..."
-                                    buscarFn={async (t) => usuarios.filter(u => coincide(u, t))}
-                                    itemsCompletos={usuarios}
-                                    getItemKey={(u) => u.id_usuario}
-                                    getItemLabel={(u) => u.email}
-                                    onSeleccionar={(u) => {
-                                        setFiltroId(u.id_usuario);
-                                        setFiltroTermino('');
-                                    }}
-                                    onEnter={(t) => { setFiltroId(null); setFiltroTermino(t.trim()); }}
-                                    onSearchClick={(t) => { setFiltroId(null); setFiltroTermino(t.trim()); }}
-                                    onClear={() => { setFiltroId(null); setFiltroTermino(''); }}
-                                    onInputChange={() => { if (filtroId) setFiltroId(null); }}
-                                    renderItem={(u) => (
-                                        <div className="flex flex-col py-1">
-                                            <span className="font-semibold text-gray-900 text-sm">{nombreCompleto(u)}</span>
-                                            <span className="text-xs text-gray-500">
-                                                {u.email} · {etiquetaRol(u.rol)}{!u.activo ? ' · Inactivo' : ''}
-                                            </span>
-                                        </div>
-                                    )}
-                                />
-                            </div>
 
-                            <div className="flex items-center h-[42px] px-4 bg-white rounded-lg border border-gray-300">
-                                <input
-                                    id="mostrarInactivos"
-                                    type="checkbox"
-                                    checked={mostrarInactivos}
-                                    onChange={(e) => setMostrarInactivos(e.target.checked)}
-                                    className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2 cursor-pointer"
-                                />
-                                <label htmlFor="mostrarInactivos" className="ml-2 text-sm font-medium text-gray-700 cursor-pointer select-none">
-                                    Mostrar inactivos
-                                </label>
-                            </div>
-
-                            <button
-                                onClick={() => { limpiarFiltros(); void recargarUsuarios(); }}
-                                className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
-                            >
-                                Ver todos
-                            </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-3 text-sm text-gray-600">
-                            <span><span className="font-semibold text-gray-900">{totales.activos}</span> activos</span>
-                            {totales.porRol.map(({ rol, total }) => (
-                                <span key={rol}>· <span className="font-semibold text-gray-900">{total}</span> {etiquetaRol(rol).toLowerCase()}</span>
-                            ))}
-                            <span>·</span>
-                            <span><span className="font-semibold text-gray-900">{totales.inactivos}</span> inactivos</span>
-                            {(filtroId || filtroTermino) && (
-                                <>
-                                    <span>·</span>
-                                    <button onClick={limpiarFiltros} className="text-edit hover:underline">Quitar filtro</button>
-                                </>
-                            )}
-                        </div>
-
-                        {aviso && (
-                            <output className="p-3 bg-green-50 text-green-800 rounded-lg border border-green-200 flex justify-between items-center">
-                                <span>{aviso}</span>
-                                <button onClick={() => setAviso(null)} className="text-green-700 hover:text-green-900 text-sm" aria-label="Cerrar aviso">✕</button>
-                            </output>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500 tabular-nums">
+                        <span><span className="font-medium text-zinc-900">{totales.activos}</span> activos</span>
+                        {totales.porRol.map(({ rol, total }) => (
+                            <span key={rol}><span aria-hidden="true" className="mr-2 text-zinc-300">·</span><span className="font-medium text-zinc-900">{total}</span> {etiquetaRol(rol).toLowerCase()}</span>
+                        ))}
+                        <span aria-hidden="true" className="text-zinc-300">·</span>
+                        <span><span className="font-medium text-zinc-900">{totales.inactivos}</span> inactivos</span>
+                        {(filtroId || filtroTermino) && (
+                            <>
+                                <span aria-hidden="true" className="text-zinc-300">·</span>
+                                <button type="button" onClick={limpiarFiltros} className="font-medium text-granate-700 hover:text-granate-800 hover:underline">Quitar filtro</button>
+                            </>
                         )}
-
-                        {renderLista()}
                     </div>
-                )}
-            </div>
+
+                    {aviso && (
+                        <output className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+                            <span className="flex items-center gap-2">
+                                <CheckCircle2 aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-emerald-600" />
+                                {aviso}
+                            </span>
+                            <button type="button" onClick={() => setAviso(null)} className="pf-boton-icono !h-7 !w-7 text-emerald-700 hover:!bg-emerald-100 hover:!text-emerald-900" aria-label="Cerrar aviso">
+                                <X aria-hidden="true" className="h-4 w-4" />
+                            </button>
+                        </output>
+                    )}
+
+                    {renderLista()}
+                </div>
+            )}
 
             <ModalConfirmacion
                 isOpen={confirmar.abierto}

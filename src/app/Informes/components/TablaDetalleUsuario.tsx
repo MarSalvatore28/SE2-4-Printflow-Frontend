@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { formatNumber } from '@utils/formatUtils';
 import type { DetalleTransaccion, MaquinaConsolidada } from '@models/Reporte/reporte.types';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import PersonIcon from '@mui/icons-material/Person';
 import { ordenarTransacciones, type OrdenTabla } from '@app/Informes/utils/ordenTransacciones';
 
 
@@ -43,10 +42,10 @@ const EncabezadoOrdenable = ({ clave, etiqueta, alineacion, clase = '', orden, o
     const derecha = alineacion === 'right';
     const claseExtra = clase ? ` ${clase}` : '';
     return (
-        <th className={`px-4 py-3 ${derecha ? 'text-right' : 'text-left'} cursor-pointer hover:bg-gray-200${claseExtra}`} onClick={() => onSort(clave)}>
+        <th className={`${derecha ? 'text-right' : 'text-left'} cursor-pointer select-none hover:!text-zinc-900${activa ? ' !text-zinc-900' : ''}${claseExtra}`} onClick={() => onSort(clave)}>
             <div className={`flex items-center ${derecha ? 'justify-end gap-1' : 'gap-1'}`}>
                 {etiqueta}
-                <span className={`transition-opacity ${activa ? 'opacity-100' : 'opacity-0'}`}>
+                <span aria-hidden="true" className={`transition-opacity ${activa ? 'opacity-100' : 'opacity-0'}`}>
                     {activa && orden.direction === 'desc' ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
                 </span>
             </div>
@@ -75,33 +74,35 @@ const MaquinaTabla: React.FC<MaquinaTablaProps> = ({ maquina, transacciones, fec
 
     const sortedTransacciones = ordenarTransacciones(transacciones, sortConfig);
 
+    // Celdas numéricas: a la derecha y con cifras del mismo ancho
+    const celdaNumero = 'text-right tabular-nums';
+    const celdaPie = 'h-11 px-4 text-right tabular-nums';
+
     return (
-        <div className="bg-white rounded-lg shadow-sm overflow-hidden border border-gray-200">
-            <div className="bg-secondary/90 px-6 py-4">
-                <div className="flex items-center justify-between text-white">
-                    <div>
-                        <h3 className="text-xl font-bold leading-tight">{maquina.area}</h3>
-                        <p className="text-sm mt-0.5 opacity-85 font-medium">
-                            {maquina.modelo} &nbsp;·&nbsp; Serie: <span className="font-mono">{maquina.serie}</span> &nbsp;·&nbsp; IP: <span className="font-mono">{maquina.ip}</span>
-                        </p>
-                        <p className="text-xs mt-1 opacity-70">
-                            Tomado el: {formatFechaHora(fechaToma)}
-                        </p>
-                    </div>
-                    <div className="text-right shrink-0 ml-4">
-                        <div className="text-xs opacity-80 uppercase tracking-wider">Registros</div>
-                        <div className="text-3xl font-bold">{transacciones.length}</div>
-                    </div>
+        <section className="pf-tarjeta overflow-hidden">
+            <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
+                <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-zinc-900">{maquina.area}</h3>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                        {maquina.modelo} &nbsp;·&nbsp; Serie: <span className="font-mono text-zinc-700">{maquina.serie}</span> &nbsp;·&nbsp; IP: <span className="font-mono text-zinc-700">{maquina.ip}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+                        Tomado el: {formatFechaHora(fechaToma)}
+                    </p>
+                </div>
+                <div className="shrink-0 text-right">
+                    <div className="text-xs text-zinc-500">Registros</div>
+                    <div className="text-lg font-semibold text-zinc-900 tabular-nums">{transacciones.length}</div>
                 </div>
             </div>
 
             <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                    <thead className="border-l-2 border-gray-300 bg-gray-100 border-b-2 border-gray-300">
-                        <tr className="text-gray-700 uppercase text-xs font-semibold">
+                <table className="pf-tabla">
+                    <thead>
+                        <tr>
                             <EncabezadoOrdenable clave="usuario.id" etiqueta="Cuenta ID" alineacion="left" orden={sortConfig} onSort={onSort} />
                             <EncabezadoOrdenable clave="usuario.nombre" etiqueta="Nombre" alineacion="left" orden={sortConfig} onSort={onSort} />
-                            <EncabezadoOrdenable clave="totales.general" etiqueta="Total" alineacion="right" clase="font-bold text-blue-600" orden={sortConfig} onSort={onSort} />
+                            <EncabezadoOrdenable clave="totales.general" etiqueta="Total" alineacion="right" orden={sortConfig} onSort={onSort} />
                             <EncabezadoOrdenable clave="total.impresiones" etiqueta="Imprimir" alineacion="right" orden={sortConfig} onSort={onSort} />
                             <EncabezadoOrdenable clave="total.copias" etiqueta="Copia" alineacion="right" orden={sortConfig} onSort={onSort} />
                             <EncabezadoOrdenable clave="contadores.copia_bn" etiqueta="Copia B/N" alineacion="right" orden={sortConfig} onSort={onSort} />
@@ -110,80 +111,45 @@ const MaquinaTabla: React.FC<MaquinaTablaProps> = ({ maquina, transacciones, fec
                             <EncabezadoOrdenable clave="contadores.print_color" etiqueta="Imprimir color" alineacion="right" orden={sortConfig} onSort={onSort} />
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200">
-                        {sortedTransacciones.map((transaccion, index) => {
+                    <tbody>
+                        {sortedTransacciones.map((transaccion) => {
                             const totalCopias = transaccion.contadores.copia_bn + transaccion.contadores.copia_color;
                             const totalImpresiones = transaccion.contadores.print_bn + transaccion.contadores.print_color;
 
                             return (
-                                <tr key={transaccion.id} className={`${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-gray-100`}>
-                                    <td className="px-4 py-3">
-                                        <span className="font-mono text-gray-900">{transaccion.usuario.id}</span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-8 h-8 rounded-full bg-secondary/80 flex items-center justify-center shrink-0">
-                                                <PersonIcon className="w-4 h-4 text-white" />
-                                            </div>
-                                            <div className="font-semibold text-gray-900">{transaccion.usuario.nombre}</div>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3 text-right font-bold text-blue-600 font-mono bg-gray-50 border-l-2 border-gray-300">
+                                <tr key={transaccion.id}>
+                                    <td className="font-mono text-[13px] text-zinc-600">{transaccion.usuario.id}</td>
+                                    <td className="!text-zinc-900">{transaccion.usuario.nombre}</td>
+                                    <td className={`${celdaNumero} font-medium !text-zinc-900`}>
                                         {formatNumber(transaccion.totales.general)}
                                     </td>
-                                    <td className="px-4 py-3 text-right text-text font-mono border-l-2 border-gray-300">
-                                        {formatNumber(totalImpresiones)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right text-text font-mono border-l-2 border-gray-300">
-                                        {formatNumber(totalCopias)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right text-text font-mono border-l-2 border-gray-300">
-                                        {formatNumber(transaccion.contadores.copia_bn)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right text-purple-600 font-mono">
-                                        {formatNumber(transaccion.contadores.copia_color)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right text-text font-mono border-l-2 border-gray-300">
-                                        {formatNumber(transaccion.contadores.print_bn)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right text-purple-600 font-mono">
-                                        {formatNumber(transaccion.contadores.print_color)}
-                                    </td>
+                                    <td className={celdaNumero}>{formatNumber(totalImpresiones)}</td>
+                                    <td className={celdaNumero}>{formatNumber(totalCopias)}</td>
+                                    <td className={celdaNumero}>{formatNumber(transaccion.contadores.copia_bn)}</td>
+                                    <td className={celdaNumero}>{formatNumber(transaccion.contadores.copia_color)}</td>
+                                    <td className={celdaNumero}>{formatNumber(transaccion.contadores.print_bn)}</td>
+                                    <td className={celdaNumero}>{formatNumber(transaccion.contadores.print_color)}</td>
                                 </tr>
                             );
                         })}
                     </tbody>
-                    <tfoot className="bg-gray-100 border-2 border-gray-300">
-                        <tr className="font-bold text-gray-800">
-                            <td colSpan={2} className="px-4 py-3 text-right uppercase text-sm">
-                                Subtotal:
+                    <tfoot className="border-t border-zinc-200 bg-zinc-50 font-medium text-zinc-900">
+                        <tr>
+                            <td colSpan={2} className="h-11 px-4 text-right text-zinc-600">
+                                Subtotal
                             </td>
-                            <td className="px-4 py-3 text-right font-mono text-blue-600 font-bold bg-gray-200 border-l-2 border-gray-300">
-                                {formatNumber(totalesMaquina.total_general)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-text font-semibold border-l-2 border-gray-300">
-                                {formatNumber(totalesMaquina.total_impresiones)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-text font-semibold border-l-2 border-gray-300">
-                                {formatNumber(totalesMaquina.total_copias)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-text font-semibold border-l-2 border-gray-300">
-                                {formatNumber(totalesMaquina.copia_bn)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-purple-600 font-semibold">
-                                {formatNumber(totalesMaquina.copia_color)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-text font-semibold border-l-2 border-gray-300">
-                                {formatNumber(totalesMaquina.print_bn)}
-                            </td>
-                            <td className="px-4 py-3 text-right font-mono text-purple-600 font-semibold">
-                                {formatNumber(totalesMaquina.print_color)}
-                            </td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.total_general)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.total_impresiones)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.total_copias)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.copia_bn)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.copia_color)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.print_bn)}</td>
+                            <td className={celdaPie}>{formatNumber(totalesMaquina.print_color)}</td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-        </div>
+        </section>
     );
 };
 
@@ -219,7 +185,7 @@ export const TablaDetalleUsuario: React.FC<TablaDetalleUsuarioProps> = ({
     };
 
     return (
-        <div className="space-y-6 mt-6" style={{ overflowAnchor: 'none' }}>
+        <div className="space-y-4" style={{ overflowAnchor: 'none' }}>
             {Object.entries(transaccionesPorMaquina).map(([ip, { maquina, transacciones }]) => {
                 const maquinaConsolidada = consolidado?.find(m => m.info.ip === ip);
                 const fechaCorteData = maquinaConsolidada?.info.fecha_corte_actual ?? maquinaConsolidada?.info.fecha_corte;

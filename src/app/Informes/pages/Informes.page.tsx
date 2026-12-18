@@ -6,8 +6,10 @@ import { AlertaHistorialCliente } from '@app/Informes/components/Alertahistorial
 import { ResumenConsolidadoCard } from '@app/Informes/components/ResumenConsolidadoCard';
 import { FacturacionPeriodoCard } from '@app/Informes/components/FacturacionPeriodoCard';
 import { exportToExcel, exportToPDF } from '@utils/exportUtils';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import { AlertCircle, ArrowRight, CalendarDays, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
+import { EstadoVacio } from '@components/ui/EstadoVacio';
 
 const InformesPage = () => {
     const {
@@ -72,9 +74,35 @@ const InformesPage = () => {
         fechaFin: formatFechaCabecera(fechaFinRaw)
     };
 
+    const periodoLabel = `${meses.find(m => m.value === selectedMes)?.label ?? selectedMes} ${selectedAño}`;
+    const hayConsolidado = vistaActual === 'consolidado' && !loading && resumen && reportes.length > 0;
+
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de informes</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Informes"
+                descripcion="El consolidado mensual de contadores de un cliente, con su facturación y el detalle por usuario."
+                acciones={hayConsolidado ? (
+                    <>
+                        <Boton
+                            variante="secundario"
+                            icono={<FileSpreadsheet aria-hidden="true" className="h-4 w-4 text-zinc-500" />}
+                            onClick={() => exportToExcel(reportes, clienteActual, `${selectedAño}-${selectedMes}`, { resumen, transacciones, fechaInicio: exportParams.fechaInicio, fechaFin: exportParams.fechaFin, generadoEn })}
+                            title="Exportar en Excel"
+                        >
+                            Exportar en XLSX
+                        </Boton>
+                        <Boton
+                            variante="secundario"
+                            icono={<FileText aria-hidden="true" className="h-4 w-4 text-zinc-500" />}
+                            onClick={() => exportToPDF(reportes, clienteActual, `${selectedAño}-${selectedMes}`, { resumen, transacciones, fechaInicio: exportParams.fechaInicio, fechaFin: exportParams.fechaFin })}
+                            title="Exportar en PDF"
+                        >
+                            Exportar en PDF
+                        </Boton>
+                    </>
+                ) : undefined}
+            />
 
             <FiltrosBusqueda
                 clientes={clientes}
@@ -103,85 +131,48 @@ const InformesPage = () => {
             )}
 
             {loading && (
-                <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg mb-4 flex items-center">
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent mr-3"></div>
-                    <span className="font-medium">Cargando consolidado...</span>
+                <div role="status" className="pf-tarjeta mb-6 flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando consolidado…
                 </div>
             )}
 
             {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 flex items-center">
-                    <svg aria-hidden="true" className="h-5 w-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                    </svg>
+                <div role="alert" className="mb-6 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <AlertCircle aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
                     {error}
                 </div>
             )}
 
             {vistaActual === 'consolidado' && !loading && resumen && reportes.length === 0 && (
-                <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200 text-gray-700">
-                    <p className="font-semibold">No hay lecturas aprobadas para este cliente en {meses.find(m => m.value === selectedMes)?.label} de {selectedAño}.</p>
-                    <p className="text-sm text-gray-500 mt-1">Pruebe con otro período o revise que los lotes del mes estén aprobados.</p>
+                <div className="pf-tarjeta">
+                    <EstadoVacio
+                        icono={CalendarDays}
+                        titulo={`No hay lecturas aprobadas para este cliente en ${meses.find(m => m.value === selectedMes)?.label} de ${selectedAño}.`}
+                        descripcion="Prueba con otro período o revisa que los lotes del mes estén aprobados."
+                    />
                 </div>
             )}
 
-            {vistaActual === 'consolidado' && !loading && resumen && reportes.length > 0 && (
+            {hayConsolidado && (
                 <>
-                    {/* ===== CABECERA DEL PERIODO ===== */}
-                    <div className="mt-6 mb-6 bg-gradient-to-r from-secondary/90 to-secondary rounded-xl shadow-sm overflow-hidden">
-                        <div className="px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                            {/* Fechas del periodo */}
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="bg-white/20 rounded-lg p-2">
-                                        <svg aria-hidden="true" className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-white/70 font-medium uppercase tracking-wider">Inicio del periodo</p>
-                                        <p className="text-lg font-bold text-white">{formatFechaCabecera(fechaInicioRaw)}</p>
-                                    </div>
-                                </div>
-                                <div className="hidden sm:block text-white/40 text-2xl font-light">→</div>
-                                <div className="flex items-center gap-3">
-                                    <div className="bg-white/20 rounded-lg p-2">
-                                        <svg aria-hidden="true" className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-white/70 font-medium uppercase tracking-wider">Fin del periodo</p>
-                                        <p className="text-lg font-bold text-white">{formatFechaCabecera(fechaFinRaw)}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Botones de exportar en cabecera */}
-                            <div className="flex items-center gap-2 shrink-0">
-                                <button
-                                    onClick={() => exportToExcel(reportes, clienteActual, `${selectedAño}-${selectedMes}`, { resumen, transacciones, fechaInicio: exportParams.fechaInicio, fechaFin: exportParams.fechaFin, generadoEn })}
-                                    className="px-4 py-2 bg-green-500 hover:bg-green-400 text-white font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-2 text-sm"
-                                    title="Exportar en Excel"
-                                >
-                                    <FileDownloadIcon fontSize="small" />
-                                    Exportar en XLSX
-                                </button>
-                                <button
-                                    onClick={() => exportToPDF(reportes, clienteActual, `${selectedAño}-${selectedMes}`, { resumen, transacciones, fechaInicio: exportParams.fechaInicio, fechaFin: exportParams.fechaFin })}
-                                    className="px-4 py-2 bg-red-500 hover:bg-red-400 text-white font-semibold rounded-lg shadow-sm transition-colors flex items-center gap-2 text-sm"
-                                    title="Exportar en PDF"
-                                >
-                                    <PictureAsPdfIcon fontSize="small" />
-                                    Exportar en PDF
-                                </button>
-                            </div>
+                    {/* Fechas del período: de la lectura anterior a la actual */}
+                    <div className="pf-tarjeta mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+                        <CalendarDays aria-hidden="true" className="h-4 w-4 text-zinc-400" />
+                        <div>
+                            <p className="text-xs text-zinc-500">Inicio del período</p>
+                            <p className="text-sm font-medium text-zinc-900 tabular-nums">{formatFechaCabecera(fechaInicioRaw)}</p>
+                        </div>
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 text-zinc-300" />
+                        <div>
+                            <p className="text-xs text-zinc-500">Fin del período</p>
+                            <p className="text-sm font-medium text-zinc-900 tabular-nums">{formatFechaCabecera(fechaFinRaw)}</p>
                         </div>
                     </div>
 
                     {generadoEn && (
                         <ResumenConsolidadoCard
-                            periodoLabel={`${meses.find(m => m.value === selectedMes)?.label ?? selectedMes} ${selectedAño}`}
+                            periodoLabel={periodoLabel}
                             resumen={resumen}
                             generadoEn={generadoEn}
                         />
@@ -192,40 +183,26 @@ const InformesPage = () => {
                         montoTotalGeneral={resumen.monto_total_general}
                     />
 
-                    <div className='mb-4 text-lg font-semibold text-gray-900'>
-                        <span className="block h-6">Resumen del consolidado:</span>
-                    </div>
+                    <h2 className="mb-3 text-sm font-semibold text-zinc-900">Resumen del consolidado</h2>
                     <TablaDetalleConsolidado data={reportes} />
-                    <div className='mt-8 mb-4 text-lg font-semibold text-gray-900'>
-                        <span className="block h-6">Detalles por dispositivo y usuario:</span>
-                    </div>
 
+                    <h2 className="mt-8 mb-3 text-sm font-semibold text-zinc-900">Detalles por dispositivo y usuario</h2>
                     {transacciones.length > 0 && (
                         <TablaDetalleUsuario
                             data={transacciones}
                             consolidado={reportes}
                         />
                     )}
-
-                    </>
+                </>
             )}
 
             {!filtrosCompletos && (
-                <div className="text-center py-16 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-                    <svg aria-hidden="true" className="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-2">Selecciona filtros para ver el consolidado</h3>
-                    <p className="text-sm text-gray-600 mb-6 max-w-md mx-auto">
-                        Para generar un reporte consolidado, selecciona un <strong>Cliente</strong>, <strong>Mes</strong> y <strong>Año</strong>.
-                        El consolidado se generará automáticamente.
-                    </p>
-                    <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
-                        <svg aria-hidden="true" className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                        </svg>
-                        <span>La carga es automática, no necesitas presionar ningún botón</span>
-                    </div>
+                <div className="rounded-lg border border-dashed border-zinc-300">
+                    <EstadoVacio
+                        icono={FileText}
+                        titulo="Selecciona filtros para ver el consolidado"
+                        descripcion="Elige un cliente, un mes y un año. El consolidado se genera solo, sin presionar ningún botón."
+                    />
                 </div>
             )}
         </div>

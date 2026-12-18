@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, X, History } from 'lucide-react';
+import { ArrowRight, History, X } from 'lucide-react';
 import { ModalHistorialCliente } from '@app/Informes/components/Modalhistorialcliente';
 import { tieneHistorial, getUltimoCambio } from '@services/Clientes/clientes.service';
 import type { 
@@ -98,65 +98,64 @@ export const AlertaHistorialCliente: React.FC<AlertaHistorialClienteProps> = ({
     const cambios = obtenerCambios();
 
     return (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-lg p-4 shadow-sm animate-fadeIn">
+        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3 animate-fadeIn">
             <div className="flex items-start gap-3">
-                <div className="flex-shrink-0">
-                    <History className="h-5 w-5 text-amber-600 mt-0.5" />
-                </div>
-                
+                <History aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-amber-700 mt-0.5" />
+
                 <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                        <h4 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
-                            <AlertCircle className="h-4 w-4" />
-                            Este cliente tiene cambios registrados
-                        </h4>
+                    <div className="flex items-start justify-between gap-2">
+                        <div>
+                            <h4 className="text-sm font-medium text-zinc-900">
+                                Este cliente tiene cambios registrados
+                            </h4>
+                            <p className="mt-0.5 text-xs text-zinc-600">
+                                Última actualización: <span className="font-medium text-zinc-800">{formatearFecha(historial.fecha_cambio)}</span>
+                                {periodo && (
+                                    <span className="block mt-0.5">
+                                        Al momento de generar este reporte, el cliente podría haber tenido otro nombre.
+                                    </span>
+                                )}
+                            </p>
+                        </div>
                         <button
+                            type="button"
                             onClick={() => setMostrar(false)}
-                            className="flex-shrink-0 text-amber-600 hover:text-amber-800 transition-colors"
+                            className="pf-boton-icono -mr-1.5 -mt-1 h-7 w-7"
                             aria-label="Cerrar alerta"
                         >
-                            <X className="h-4 w-4" />
+                            <X aria-hidden="true" className="h-4 w-4" />
                         </button>
                     </div>
 
-                    <p className="text-xs text-amber-800 mb-3">
-                        Última actualización: <strong>{formatearFecha(historial.fecha_cambio)}</strong>
-                        {periodo && (
-                            <span className="block mt-1">
-                                ⚠️ Al momento de generar este reporte, el cliente podría haber tenido otro nombre.
-                            </span>
-                        )}
-                    </p>
-
-                    <div className="space-y-2">
+                    <dl className="mt-3 divide-y divide-amber-100 rounded-md border border-amber-200 bg-white">
                         {cambios.map((cambio) => (
-                            <div 
-                                key={cambio.campo} 
-                                className="bg-white rounded-md p-2 border border-amber-200"
+                            <div
+                                key={cambio.campo}
+                                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs"
                             >
-                                <div className="text-xs font-medium text-amber-900 mb-1">
-                                    {cambio.campo}:
-                                </div>
-                                <div className="flex items-center gap-2 text-xs">
-                                    <span className="text-gray-600 line-through">
+                                <dt className="w-24 flex-shrink-0 font-medium text-zinc-700">
+                                    {cambio.campo}
+                                </dt>
+                                <dd className="flex min-w-0 items-center gap-2">
+                                    <span className="text-zinc-500 line-through">
                                         {cambio.anterior}
                                     </span>
-                                    <svg aria-hidden="true" className="h-3 w-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                                    </svg>
-                                    <span className="text-amber-900 font-medium">
+                                    <ArrowRight aria-hidden="true" className="h-3 w-3 flex-shrink-0 text-zinc-400" />
+                                    <span className="font-medium text-zinc-900">
                                         {cambio.actual}
                                     </span>
-                                </div>
+                                </dd>
                             </div>
                         ))}
-                    </div>
+                    </dl>
 
                     <button
+                        type="button"
                         onClick={abrirModal}
-                        className="mt-3 text-xs text-amber-700 hover:text-amber-900 font-medium underline"
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-zinc-700 hover:text-zinc-900 hover:underline"
                     >
-                        Ver historial completo →
+                        Ver historial completo
+                        <ArrowRight aria-hidden="true" className="h-3 w-3" />
                     </button>
                 </div>
             </div>

@@ -13,14 +13,9 @@ import {
     type MaquinaSinInstalacion
 } from '@models/Instalacion/Instalacion.types';
 import { type Client } from '@models/Cliente/cliente.types';
-import { Plus } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Etiqueta } from '@components/ui/Etiqueta';
 import { etiquetaContrato, hoyIso } from '@app/maquina_asignacion/utils/instalaciones';
-import InfoIcon from '@mui/icons-material/Info';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import AssignmentIcon from '@mui/icons-material/Assignment';
-import PrintIcon from '@mui/icons-material/Print';
-import DeleteIcon from '@mui/icons-material/Delete';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 
 export interface MaquinaConIP {
     maquina: MaquinaSinInstalacion;
@@ -64,6 +59,45 @@ interface InstalacionFormFieldsProps {
     excluirMaquinas?: number[];
 }
 
+// Asterisco de campo obligatorio
+const Obligatorio = () => <span className="text-granate-700" aria-hidden="true">*</span>;
+
+// Bloque del formulario: subtítulo, una línea de ayuda y sus campos; separado del anterior por una línea
+const Seccion = ({ titulo, ayuda, primera = false, acciones, children }: { titulo: string; ayuda: string; primera?: boolean; acciones?: React.ReactNode; children: React.ReactNode }) => (
+    <section className={primera ? '' : 'border-t border-zinc-200 pt-6'}>
+        <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+                <h3 className="text-sm font-semibold text-zinc-900">{titulo}</h3>
+                <p className="mt-0.5 text-xs text-zinc-500">{ayuda}</p>
+            </div>
+            {acciones}
+        </div>
+        {children}
+    </section>
+);
+
+// Mientras se lee una lista del cliente
+const Cargando = ({ texto }: { texto: string }) => (
+    <div role="status" className="flex h-9 items-center gap-2 text-sm text-zinc-500">
+        <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+        {texto}
+    </div>
+);
+
+// Aviso de que el cliente no tiene algo que se necesita
+const AvisoFalta = ({ children }: { children: React.ReactNode }) => (
+    <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+        <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
+        {children}
+    </div>
+);
+
+// Campo de dinero con el signo de dólar dentro
+const CLASE_DINERO = 'pf-input pl-7 tabular-nums';
+const SignoDolar = () => (
+    <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">$</span>
+);
+
 // id: va en el primer octeto, para asociarle un <label htmlFor>
 const IpAddressInput = ({ value, onChange, required = false, id }: { value: string, onChange: (val: string) => void, required?: boolean, id?: string }) => {
     const parts = React.useMemo(() => {
@@ -93,20 +127,21 @@ const IpAddressInput = ({ value, onChange, required = false, id }: { value: stri
     };
 
     return (
-        <div className="flex items-center gap-1 w-full">
+        <div className="flex items-center gap-1 w-full max-w-xs">
             {[0, 1, 2, 3].map((index) => (
                 <React.Fragment key={index}>
                     <input
                         id={index === 0 ? id : undefined}
                         type="text"
-                        className="w-full min-w-0 px-1 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm text-center transition-all"
+                        inputMode="numeric"
+                        className="pf-input min-w-0 !px-1 text-center font-mono tabular-nums"
                         placeholder={["192", "168", "1", "100"][index]}
                         value={parts[index]}
                         onChange={(e) => handlePartChange(index, e.target.value)}
                         required={required}
                         maxLength={3}
                     />
-                    {index < 3 && <span className="font-bold text-gray-400 shrink-0">.</span>}
+                    {index < 3 && <span aria-hidden="true" className="shrink-0 text-zinc-400">.</span>}
                 </React.Fragment>
             ))}
         </div>
@@ -127,21 +162,19 @@ const SeccionContrato = ({ loadingContratos, contratos, formData, handleSelectCo
     const renderSelector = () => {
         if (loadingContratos) {
             return (
-                <div className="p-3 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-sm">
-                    Cargando contratos...
-                </div>
+                <Cargando texto="Cargando contratos…" />
             );
         }
         if (contratos.length > 0) {
             return (
                 <select
                     id="instalacion-contrato"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+                    className="pf-select"
                     value={formData.contrato_id || ''}
                     onChange={(e) => handleSelectContrato(Number(e.target.value))}
                     required
                 >
-                    <option value="">-- Seleccione un contrato --</option>
+                    <option value="">Selecciona un contrato…</option>
                     {contratos.map((contrato) => (
                         <option key={contrato.id_contrato} value={contrato.id_contrato}>
                             {etiquetaContrato(contrato)}
@@ -151,40 +184,23 @@ const SeccionContrato = ({ loadingContratos, contratos, formData, handleSelectCo
             );
         }
         return (
-            <div className="p-3 bg-yellow-50 text-yellow-800 border border-yellow-200 rounded-md text-sm font-medium flex items-center gap-2">
-                <svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                Este cliente no tiene contratos activos.
-            </div>
+            <AvisoFalta>Este cliente no tiene contratos activos.</AvisoFalta>
         );
     };
 
     return (
-        <div className="p-6 border-b border-gray-100 last:border-0 rounded-lg bg-white shadow-sm">
-            <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                <AssignmentIcon className="text-secondary" />
-                Contrato
-            </h3>
-            <div className="input-container">
-                <label htmlFor="instalacion-contrato" className="input-label">Seleccionar contrato *</label>
-                <div className="input-wrapper">
-                    {renderSelector()}
-                </div>
+        <Seccion titulo="Contrato" ayuda="Las tarifas con las que se cobrará lo que imprima la máquina.">
+            <div className="max-w-xl">
+                <label htmlFor="instalacion-contrato" className="pf-label">Contrato <Obligatorio /></label>
+                {renderSelector()}
                 {selectedContrato && (
-                    <div className="mt-3 p-3 bg-edit/10 border border-edit-hover rounded-md space-y-1">
-                        <p className="text-sm font-semibold text-text">
-                            {etiquetaContrato(selectedContrato)}
-                            {tieneRenta && (
-                                <span className="ml-2 px-2 py-0.5 bg-secondary text-white text-xs rounded-full font-normal">
-                                    Incluye renta
-                                </span>
-                            )}
-                        </p>
-                    </div>
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                        <span>Elegiste: <span className="font-medium text-zinc-800">{etiquetaContrato(selectedContrato)}</span></span>
+                        {tieneRenta && <Etiqueta tono="granate">Incluye renta</Etiqueta>}
+                    </p>
                 )}
             </div>
-        </div>
+        </Seccion>
     );
 };
 
@@ -200,21 +216,19 @@ const SeccionArea = ({ loadingAreas, areas, formData, handleSelectArea }: Seccio
     const renderSelector = () => {
         if (loadingAreas) {
             return (
-                <div className="p-3 bg-gray-50 text-gray-600 border border-gray-200 rounded-md text-sm">
-                    Cargando áreas...
-                </div>
+                <Cargando texto="Cargando áreas…" />
             );
         }
         if (areas.length > 0) {
             return (
                 <select
                     id="instalacion-area"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
+                    className="pf-select"
                     value={formData.area_id || ''}
                     onChange={(e) => handleSelectArea(Number(e.target.value))}
                     required
                 >
-                    <option value="">-- Seleccione un área --</option>
+                    <option value="">Selecciona un área…</option>
                     {areas.map((area) => (
                         <option key={area.id_area} value={area.id_area}>
                             {area.area_nombre} {area.descripcion ? `- ${area.descripcion}` : ''}
@@ -224,25 +238,17 @@ const SeccionArea = ({ loadingAreas, areas, formData, handleSelectArea }: Seccio
             );
         }
         return (
-            <div className="p-3 bg-yellow-50 text-yellow-800 border border-yellow-200 rounded-md text-sm font-medium">
-                Este cliente no tiene áreas creadas.
-            </div>
+            <AvisoFalta>Este cliente no tiene áreas creadas.</AvisoFalta>
         );
     };
 
     return (
-        <div className="p-6 border-b border-gray-100 last:border-0 rounded-lg bg-white shadow-sm">
-            <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                <LocationOnIcon className="text-secondary" />
-                Ubicación
-            </h3>
-            <div className="input-container">
-                <label htmlFor="instalacion-area" className="input-label">Seleccionar área *</label>
-                <div className="input-wrapper">
-                    {renderSelector()}
-                </div>
+        <Seccion titulo="Ubicación" ayuda="El área del cliente donde queda la máquina.">
+            <div className="max-w-xl">
+                <label htmlFor="instalacion-area" className="pf-label">Área <Obligatorio /></label>
+                {renderSelector()}
             </div>
-        </div>
+        </Seccion>
     );
 };
 
@@ -266,25 +272,23 @@ const CamposMaquinaUnica = ({
     onChangeContadorAcumulativo,
     onChangeContabilidadUsuario,
 }: CamposMaquinaUnicaProps) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-        <div className="input-container">
-            <label htmlFor="instalacion-ip" className="input-label">Dirección IP *</label>
-            <div className="input-wrapper">
-                <IpAddressInput id="instalacion-ip" value={formData.ip_address} onChange={(val) => onChangeIP(val)} required />
-            </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
+        <div>
+            <label htmlFor="instalacion-ip" className="pf-label">Dirección IP <Obligatorio /></label>
+            <IpAddressInput id="instalacion-ip" value={formData.ip_address} onChange={(val) => onChangeIP(val)} required />
         </div>
 
         {tieneRenta && (
-            <div className="input-container">
-                <label htmlFor="instalacion-renta" className="input-label">Costo de renta mensual *</label>
-                <div className="input-wrapper relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm font-medium">$</span>
+            <div>
+                <label htmlFor="instalacion-renta" className="pf-label">Costo de renta mensual <Obligatorio /></label>
+                <div className="relative max-w-xs">
+                    <SignoDolar />
                     <input
                         id="instalacion-renta"
                         type="number"
                         min="0"
                         step="0.01"
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg text-sm"
+                        className={CLASE_DINERO}
                         placeholder="0.00"
                         value={formData.costo_renta_mensual || ''}
                         onChange={(e) => onChangeCostoRenta?.(Number.parseFloat(e.target.value) || 0)}
@@ -293,12 +297,12 @@ const CamposMaquinaUnica = ({
             </div>
         )}
 
-        <div className="input-container">
-            <label htmlFor="instalacion-contabilidad" className="input-label">Contabilidad por usuario</label>
-            <div className="input-wrapper">
+        <div>
+            <label htmlFor="instalacion-contabilidad" className="pf-label">Contabilidad por usuario</label>
+            <div>
                 <select
                     id="instalacion-contabilidad"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    className="pf-select"
                     value={formData.contabilidad_por_usuario ? 'true' : 'false'}
                     onChange={(e) => {
                         const val = e.target.value === 'true';
@@ -315,17 +319,17 @@ const CamposMaquinaUnica = ({
             </div>
         </div>
 
-        <div className="input-container">
-            <label htmlFor="instalacion-contador" className="input-label">
+        <div>
+            <label htmlFor="instalacion-contador" className="pf-label">
                 Contador acumulativo
                 {!formData.contabilidad_por_usuario && (
-                    <span className="ml-1 text-xs text-gray-400 font-normal normal-case">(obligatorio)</span>
+                    <span className="ml-1 text-xs font-normal text-zinc-400">(obligatorio)</span>
                 )}
             </label>
-            <div className="input-wrapper">
+            <div>
                 <select
                     id="instalacion-contador"
-                    className={`w-full px-3 py-2 border rounded-lg text-sm ${!formData.contabilidad_por_usuario ? 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed' : 'border-gray-300'}`}
+                    className="pf-select"
                     value={formData.contador_acumulativo === false ? 'false' : 'true'}
                     onChange={(e) => onChangeContadorAcumulativo?.(e.target.value === 'true')}
                     disabled={!formData.contabilidad_por_usuario}
@@ -336,14 +340,14 @@ const CamposMaquinaUnica = ({
             </div>
         </div>
 
-        <div className="input-container md:col-span-2">
-            <label htmlFor="instalacion-observaciones" className="input-label">Observaciones (Opcional)</label>
-            <div className="input-wrapper">
+        <div className="md:col-span-2">
+            <label htmlFor="instalacion-observaciones" className="pf-label">Observaciones <span className="font-normal text-zinc-400">(opcional)</span></label>
+            <div>
                 <textarea
                     id="instalacion-observaciones"
-                    className="input-field resize-none"
+                    className="pf-input resize-none"
                     rows={3}
-                    placeholder="Notas adicionales sobre esta instalación..."
+                    placeholder="Notas adicionales sobre esta instalación"
                     value={formData.observaciones || ''}
                     onChange={(e) => onChangeObservaciones(e.target.value)}
                 />
@@ -465,31 +469,28 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
 
     return (
         <div className="space-y-6">
-            {/* ===== CLIENTE ===== */}
-            <div className="p-6 border-b border-gray-100 last:border-0 rounded-lg bg-white shadow-sm">
-                <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                    <InfoIcon className="text-secondary" />
-                    Información del Cliente
-                </h3>
-                <div className="input-container">
-                    <label htmlFor="instalacion-cliente" className="input-label">Seleccionar cliente *</label>
-                    <div className="input-wrapper">
+            {/* Cliente */}
+            <Seccion titulo="Cliente" ayuda="La empresa donde se instala la máquina." primera>
+                <div className="max-w-xl">
+                    <label htmlFor="instalacion-cliente" className="pf-label">Cliente <Obligatorio /></label>
+                    <div>
                         <BusquedaInteligenteClientes
                             inputId="instalacion-cliente"
                             onSeleccionar={handleSelectCliente}
-                            placeholder="Escribe para buscar un cliente..."
+                            placeholder="Escribe para buscar un cliente"
                             itemsCompletos={allClients}
                             disabled={modoEdicion}
                         />
                     </div>
                     {selectedCliente && (
-                        <div className="mt-3 p-3 bg-edit/10 border border-edit-hover rounded-md">
-                            <p className="text-sm font-semibold text-text">{selectedCliente.nombre}</p>
-                            <p className="text-xs text-gray-700">RUC: {selectedCliente.ruc}</p>
-                        </div>
+                        <p className="mt-2 text-xs text-zinc-500">
+                            <span className="font-medium text-zinc-800">{selectedCliente.nombre}</span>
+                            <span aria-hidden="true" className="mx-1.5 text-zinc-300">·</span>
+                            RUC <span className="tabular-nums">{selectedCliente.ruc || '—'}</span>
+                        </p>
                     )}
                 </div>
-            </div>
+            </Seccion>
 
             {selectedCliente && (
                 <SeccionContrato
@@ -503,18 +504,14 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
             )}
 
             {selectedCliente && formData.contrato_id > 0 && (
-                <div className="p-6 border-b border-gray-100 last:border-0 rounded-lg bg-white shadow-sm">
-                    <h3 className="text-lg font-bold text-gray-800 mb-6 flex items-center gap-2">
-                        <CalendarTodayIcon className="text-secondary" />
-                        Fecha de Instalación
-                    </h3>
-                    <div className="input-container">
-                        <label htmlFor="instalacion-fecha" className="input-label">Seleccionar fecha de instalación *</label>
-                        <div className="input-wrapper">
+                <Seccion titulo="Fecha de instalación" ayuda="El día en que la máquina quedó instalada. No puede ser una fecha futura.">
+                    <div className="max-w-xs">
+                        <label htmlFor="instalacion-fecha" className="pf-label">Fecha <Obligatorio /></label>
+                        <div>
                             <input
                                 id="instalacion-fecha"
                                 type="date"
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm bg-white"
+                                className="pf-input tabular-nums"
                                 value={formData.fecha_instalacion || ''}
                                 max={hoyIso()}
                                 onChange={(e) => onChangeFecha?.(e.target.value)}
@@ -522,7 +519,7 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                             />
                         </div>
                     </div>
-                </div>
+                </Seccion>
             )}
 
             {selectedCliente && !multipleSelection && formData.contrato_id > 0 && (
@@ -535,28 +532,27 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
             )}
 
             {formData.contrato_id > 0 && (!multipleSelection ? formData.area_id > 0 : true) && (
-                <div className="p-6 rounded-lg bg-white shadow-sm">
-                    <div className="flex items-center justify-between mb-6">
-                        <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                            <PrintIcon className="text-secondary" />
-                            Selección de Máquina{multipleSelection ? 's' : ''}
-                            {multipleSelection && maquinasConIP.length > 0 && (
-                                <span className="ml-2 px-2 py-1 bg-edit text-white text-xs rounded-full font-normal">
-                                    {maquinasConIP.length} agregada{maquinasConIP.length !== 1 ? 's' : ''}
-                                </span>
-                            )}
-                        </h3>
-                    </div>
+                <Seccion
+                    titulo={multipleSelection ? 'Máquinas' : 'Máquina'}
+                    ayuda={multipleSelection
+                        ? 'Busca cada máquina libre, agrégala y completa su área y su dirección IP.'
+                        : 'Una máquina activa que hoy no esté instalada en ningún cliente.'}
+                    acciones={multipleSelection && maquinasConIP.length > 0 ? (
+                        <Etiqueta>
+                            <span className="tabular-nums">{maquinasConIP.length}</span> agregada{maquinasConIP.length !== 1 ? 's' : ''}
+                        </Etiqueta>
+                    ) : undefined}
+                >
 
                     {multipleSelection ? (
-                        <div className="space-y-6">
-                            <div className="input-container">
-                                <label htmlFor="instalacion-agregar-maquina" className="input-label">Agregar máquina</label>
+                        <div className="space-y-5">
+                            <div className="max-w-2xl">
+                                <label htmlFor="instalacion-agregar-maquina" className="pf-label">Agregar máquina</label>
                                 <div className="flex gap-2">
                                     <div className="flex-1">
                                         <BuscadorInteligente<MaquinaSinInstalacion>
                                             inputId="instalacion-agregar-maquina"
-                                            placeholder="Buscar máquina por serie o modelo..."
+                                            placeholder="Buscar máquina por serie o modelo"
                                             buscarFn={async (term) => {
                                                 if (!term) return maquinasNoAgregadas;
                                                 const lower = term.toLowerCase();
@@ -572,9 +568,9 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                             itemsCompletos={maquinasNoAgregadas}
                                             initialValue={selectedMaquinaId ? maquinasNoAgregadas.find(m => m.id_maquina === selectedMaquinaId)?.serie || '' : ''}
                                             renderItem={(maquina) => (
-                                                <div className="flex flex-col py-1">
-                                                    <span className="font-semibold text-gray-900 text-sm">{maquina.serie}</span>
-                                                    <span className="text-xs text-gray-500">{maquina.modelo_nombre || 'Sin modelo'} {maquina.tipo_impresion ? ` | ${maquina.tipo_impresion}` : ''}</span>
+                                                <div className="flex flex-col py-0.5">
+                                                    <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{maquina.serie}</span>
+                                                    <span className="text-xs text-zinc-500">{maquina.modelo_nombre || 'Sin modelo'}{maquina.tipo_impresion ? ` · ${maquina.tipo_impresion}` : ''}</span>
                                                 </div>
                                             )}
                                         />
@@ -583,62 +579,57 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                         type="button"
                                         onClick={handleAddMaquina}
                                         disabled={selectedMaquinaId === 0}
-                                        className="px-4 py-2 bg-secondary text-white rounded-lg hover:bg-secondary/80 disabled:bg-gray-300 transition-colors flex items-center gap-2"
+                                        className="pf-boton-secundario shrink-0"
                                     >
-                                        <Plus size={18} /> Agregar
+                                        <Plus aria-hidden="true" className="h-4 w-4 text-zinc-500" /> Agregar
                                     </button>
                                 </div>
                             </div>
 
                             {maquinasConIP.length > 0 && (
-                                <div className="border border-gray-200 rounded-lg overflow-hidden">
-                                    <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
-                                        <h4 className="text-sm font-bold text-gray-700">Máquinas a instalar</h4>
+                                <div className="overflow-hidden rounded-md border border-zinc-200">
+                                    <div className="border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
+                                        <h4 className="text-xs font-medium text-zinc-500">Máquinas a instalar</h4>
                                     </div>
-                                    <div className="divide-y divide-gray-200">
+                                    <div className="divide-y divide-zinc-200">
                                         {maquinasConIP.map((item) => (
-                                            <div key={item.maquina.id_maquina} className="p-4 bg-white hover:bg-gray-50 transition-colors">
-                                                <div className="flex items-center justify-between mb-4">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-10 h-10 bg-gradient-to-br from-edit to-edit-hover rounded-lg flex items-center justify-center shadow-sm shrink-0">
-                                                            <PrintIcon className="w-6 h-6 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="font-mono font-bold text-gray-900">{item.maquina.serie}</p>
-                                                            <p className="text-xs text-gray-600">
-                                                                {item.maquina.modelo_nombre || 'Sin modelo'}
-                                                            </p>
-                                                        </div>
+                                            <div key={item.maquina.id_maquina} className="bg-white p-4">
+                                                <div className="mb-4 flex items-center justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{item.maquina.serie}</p>
+                                                        <p className="text-xs text-zinc-500">
+                                                            {item.maquina.modelo_nombre || 'Sin modelo'}
+                                                        </p>
                                                     </div>
                                                     <button
                                                         type="button"
                                                         onClick={() => onRemoveMaquina?.(item.maquina.id_maquina)}
                                                         aria-label={`Quitar ${item.maquina.serie} de la lista`}
                                                         title="Quitar de la lista"
-                                                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                        className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600"
                                                     >
-                                                        <DeleteIcon className="w-5 h-5" />
+                                                        <Trash2 aria-hidden="true" size={16} />
                                                     </button>
                                                 </div>
 
                                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                                     <div className="md:col-span-4">
-                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-area`} className="block text-xs font-medium text-gray-700 mb-1">Área de Instalación *</label>
+                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-area`} className="pf-label">Área de instalación <Obligatorio /></label>
                                                         <select
                                                             id={`instalacion-${item.maquina.id_maquina}-area`}
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
+                                                            className="pf-select"
                                                             value={item.area_id || ''}
                                                             onChange={(e) => onUpdateMaquinaArea?.(item.maquina.id_maquina, Number(e.target.value))}
                                                             required
                                                         >
-                                                            <option value="">-- Seleccione un área --</option>
+                                                            <option value="">Selecciona un área…</option>
                                                             {areas.map(a => (
                                                                 <option key={a.id_area} value={a.id_area}>{a.area_nombre}</option>
                                                             ))}
                                                         </select>
                                                     </div>
                                                     <div className="md:col-span-4">
-                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-ip`} className="block text-xs font-medium text-gray-700 mb-1">Dirección IP *</label>
+                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-ip`} className="pf-label">Dirección IP <Obligatorio /></label>
                                                         <IpAddressInput
                                                             id={`instalacion-${item.maquina.id_maquina}-ip`}
                                                             value={item.ip_address}
@@ -647,22 +638,22 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                                         />
                                                     </div>
                                                     <div className="md:col-span-4">
-                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-observaciones`} className="block text-xs font-medium text-gray-700 mb-1">Observaciones</label>
+                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-observaciones`} className="pf-label">Observaciones</label>
                                                         <input
                                                             id={`instalacion-${item.maquina.id_maquina}-observaciones`}
                                                             type="text"
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
-                                                            placeholder="Notas opcionales..."
+                                                            className="pf-input"
+                                                            placeholder="Notas opcionales"
                                                             value={item.observaciones || ''}
                                                             onChange={(e) => onUpdateMaquinaObservaciones?.(item.maquina.id_maquina, e.target.value)}
                                                         />
                                                     </div>
 
                                                     <div className={colSpanRow2}>
-                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-contabilidad`} className="block text-xs font-medium text-gray-700 mb-1">Contabilidad por usuario</label>
+                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-contabilidad`} className="pf-label">Contabilidad por usuario</label>
                                                         <select
                                                             id={`instalacion-${item.maquina.id_maquina}-contabilidad`}
-                                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                                                            className="pf-select"
                                                             value={item.contabilidad_por_usuario ? 'true' : 'false'}
                                                             onChange={(e) => {
                                                                 const val = e.target.value === 'true';
@@ -678,15 +669,15 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                                         </select>
                                                     </div>
                                                     <div className={colSpanRow2}>
-                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-contador`} className="block text-xs font-medium text-gray-700 mb-1">
+                                                        <label htmlFor={`instalacion-${item.maquina.id_maquina}-contador`} className="pf-label">
                                                             Contador acumulativo
                                                             {!item.contabilidad_por_usuario && (
-                                                                <span className="ml-1 text-xs text-gray-400 font-normal normal-case">(obligatorio sin contabilidad por usuario)</span>
+                                                                <span className="ml-1 text-xs font-normal text-zinc-400">(obligatorio sin contabilidad por usuario)</span>
                                                             )}
                                                         </label>
                                                         <select
                                                             id={`instalacion-${item.maquina.id_maquina}-contador`}
-                                                            className={`w-full px-3 py-2 border rounded-lg text-sm ${!item.contabilidad_por_usuario ? 'border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed' : 'border-gray-300'}`}
+                                                            className="pf-select"
                                                             value={item.contador_acumulativo === false ? 'false' : 'true'}
                                                             onChange={(e) => onUpdateMaquinaContador?.(item.maquina.id_maquina, e.target.value === 'true')}
                                                             disabled={!item.contabilidad_por_usuario}
@@ -697,15 +688,15 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                                     </div>
                                                     {tieneRenta && (
                                                         <div className={colSpanRow2}>
-                                                            <label htmlFor={`instalacion-${item.maquina.id_maquina}-renta`} className="block text-xs font-medium text-gray-700 mb-1">Costo de renta *</label>
+                                                            <label htmlFor={`instalacion-${item.maquina.id_maquina}-renta`} className="pf-label">Costo de renta <Obligatorio /></label>
                                                             <div className="relative">
-                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-medium">$</span>
+                                                                <SignoDolar />
                                                                 <input
                                                                     id={`instalacion-${item.maquina.id_maquina}-renta`}
                                                                     type="number"
                                                                     min="0"
                                                                     step="0.01"
-                                                                    className="w-full pl-6 pr-2 py-2 border border-gray-300 rounded-lg text-sm"
+                                                                    className={CLASE_DINERO}
                                                                     placeholder="0.00"
                                                                     value={item.costo_renta_mensual || ''}
                                                                     onChange={(e) => onUpdateMaquinaRenta?.(item.maquina.id_maquina, Number.parseFloat(e.target.value) || 0)}
@@ -721,13 +712,13 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                             )}
                         </div>
                     ) : (
-                        <div className="space-y-6">
-                            <div className="input-container">
-                                <label htmlFor="instalacion-maquina" className="input-label">Seleccionar máquina *</label>
-                                <div className="input-wrapper">
+                        <div className="space-y-5">
+                            <div className="max-w-xl">
+                                <label htmlFor="instalacion-maquina" className="pf-label">Máquina <Obligatorio /></label>
+                                <div>
                                     <BuscadorInteligente<MaquinaSinInstalacion>
                                         inputId="instalacion-maquina"
-                                        placeholder="Buscar máquina por serie o modelo..."
+                                        placeholder="Buscar máquina por serie o modelo"
                                         buscarFn={async (term) => {
                                             if (!term) return maquinasDisponibles;
                                             const lower = term.toLowerCase();
@@ -747,9 +738,9 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                                         itemsCompletos={maquinasDisponibles}
                                         initialValue={formData.maquina_id ? maquinasDisponibles.find(m => m.id_maquina === formData.maquina_id)?.serie || '' : ''}
                                         renderItem={(maquina) => (
-                                            <div className="flex flex-col py-1">
-                                                <span className="font-semibold text-gray-900 text-sm">{maquina.serie}</span>
-                                                <span className="text-xs text-gray-500">{maquina.modelo_nombre || 'Sin modelo'}</span>
+                                            <div className="flex flex-col py-0.5">
+                                                <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{maquina.serie}</span>
+                                                <span className="text-xs text-zinc-500">{maquina.modelo_nombre || 'Sin modelo'}</span>
                                             </div>
                                         )}
                                     />
@@ -769,7 +760,7 @@ export const InstalacionFormFields: React.FC<InstalacionFormFieldsProps> = ({
                             )}
                         </div>
                     )}
-                </div>
+                </Seccion>
             )}
         </div>
     );

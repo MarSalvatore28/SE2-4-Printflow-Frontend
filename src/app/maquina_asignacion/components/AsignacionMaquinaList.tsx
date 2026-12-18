@@ -1,21 +1,14 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Edit, Trash2 } from 'lucide-react';
+import { Building2, ChevronRight, ChevronsDownUp, ChevronsUpDown, Loader2, MapPin, Pencil, Printer, Trash2 } from 'lucide-react';
 import { Paginacion } from '@components/Shared/Paginacion';
+import { EstadoVacio } from '@components/ui/EstadoVacio';
+import { Etiqueta } from '@components/ui/Etiqueta';
 import { type InstalacionActivaCliente } from '@models/Instalacion/Instalacion.types';
-import LocationCityIcon from '@mui/icons-material/LocationCity';
-import PrintIcon from '@mui/icons-material/Print';
-import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
-import WaterDropIcon from '@mui/icons-material/WaterDrop';
-import CheckIcon from '@mui/icons-material/Check';
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
-import LanIcon from '@mui/icons-material/Lan';
-import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import RoomIcon from '@mui/icons-material/Room';
 import { etiquetaContrato, fechaCorta } from '@app/maquina_asignacion/utils/instalaciones';
 
 // Tarifa por página del contrato: «$0.0200», o un guion si no tiene
 const tarifa = (valor?: string | number | null) =>
-    valor === undefined || valor === null || valor === '' ? '—' : `${Number(valor).toFixed(4)}`;
+    valor === undefined || valor === null || valor === '' ? '—' : `$${Number(valor).toFixed(4)}`;
 interface InstalacionesListProps {
     instalaciones: InstalacionActivaCliente[];
     onEdit?: (instalacion: InstalacionActivaCliente) => void;
@@ -148,343 +141,280 @@ export const InstalacionesList: React.FC<InstalacionesListProps> = ({
 
     if (loading) {
         return (
-            <div className="text-center py-12 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-lg font-medium">Cargando instalaciones...</p>
+            <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                Cargando instalaciones…
             </div>
         );
     }
 
     if (instalaciones.length === 0) {
         return (
-            <div className="text-center py-12 text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
-                <svg aria-hidden="true" className="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-                </svg>
-                <p className="text-lg font-medium">No hay instalaciones activas</p>
-                <p className="text-sm mt-2">Comienza instalando máquinas en las áreas de tus clientes</p>
+            <div className="pf-tarjeta">
+                <EstadoVacio
+                    icono={Printer}
+                    titulo="No hay instalaciones activas"
+                    descripcion="Comienza instalando máquinas en las áreas de tus clientes."
+                />
             </div>
         );
     }
 
     return (
-        <div className="space-y-4">
-            {/* Header con controles */}
-            <div className="flex justify-between items-center mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                <p className="text-sm text-gray-600">
-                    <span className="font-semibold text-gray-900">{totalClientes}</span> cliente{totalClientes !== 1 ? 's' : ''} •
-                    <span className="font-semibold text-gray-900 ml-2">{instalaciones.length}</span> {instalaciones.length === 1 ? 'instalación' : 'instalaciones'}
+        <div className="pf-tarjeta max-w-full min-w-0 overflow-hidden">
+            {/* Encabezado: totales y controles */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 min-h-12 border-b border-zinc-200">
+                <p className="text-[13px] text-zinc-500 tabular-nums">
+                    <span className="font-medium text-zinc-900">{totalClientes}</span> cliente{totalClientes !== 1 ? 's' : ''}
+                    <span aria-hidden="true" className="mx-1.5 text-zinc-300">·</span>
+                    <span className="font-medium text-zinc-900">{instalaciones.length}</span> {instalaciones.length === 1 ? 'instalación' : 'instalaciones'}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex gap-1">
                     <button
+                        type="button"
                         onClick={expandirTodos}
-                        className="text-xs px-3 py-1.5 bg-primary text-white rounded-md hover:bg-primary-hover transition-colors font-medium flex items-center gap-1"
+                        className="pf-boton-fantasma !h-8 !px-2.5 text-[13px]"
                     >
-                        <ChevronDown className="w-3.5 h-3.5" />
+                        <ChevronsUpDown aria-hidden="true" className="w-3.5 h-3.5 text-zinc-500" />
                         Expandir todos
                     </button>
                     <button
+                        type="button"
                         onClick={contraerTodos}
-                        className="text-xs px-3 py-1.5 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors font-medium flex items-center gap-1"
+                        className="pf-boton-fantasma !h-8 !px-2.5 text-[13px]"
                     >
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <ChevronsDownUp aria-hidden="true" className="w-3.5 h-3.5 text-zinc-500" />
                         Contraer todos
                     </button>
                 </div>
             </div>
 
             {/* Lista de clientes */}
-            <div className="space-y-3">
+            <ul className="divide-y divide-zinc-200">
                 {clientesPaginados.map((cliente) => {
                     const isClienteExpanded = expandedClientes.has(cliente.cliente_id);
                     const areas = Object.values(cliente.areas);
                     const totalInstalaciones = areas.reduce((sum, area) => sum + area.instalaciones.length, 0);
 
                     return (
-                        <div
-                            key={cliente.cliente_id}
-                            className="border-2 border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow"
-                        >
-                            {/* Header del cliente */}
+                        <li key={cliente.cliente_id}>
+                            {/* Encabezado del cliente */}
                             <button
                                 type="button"
                                 onClick={() => toggleCliente(cliente.cliente_id)}
                                 aria-expanded={isClienteExpanded}
-                                className="w-full text-left flex flex-wrap items-center justify-between gap-3 p-4 bg-white hover:bg-gray-50 cursor-pointer transition-all border-b border-transparent data-[expanded=true]:border-gray-100"
+                                className="w-full text-left flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-zinc-50/70 transition-colors"
                                 data-expanded={isClienteExpanded}
                             >
-                                <div className="flex items-center gap-3">
-                                    {isClienteExpanded ? (
-                                        <ChevronDown className="w-6 h-6 text-gray-400" />
-                                    ) : (
-                                        <ChevronRight className="w-6 h-6 text-gray-400" />
-                                    )}
-
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center shadow-sm">
-                                            <LocationCityIcon className="w-6 h-6 text-white" />
-                                        </div>
-
-                                        <div>
-                                            <h3 className="font-bold text-gray-900 text-lg">
-                                                {cliente.cliente_nombre}
-                                            </h3>
-                                        </div>
-                                    </div>
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <ChevronRight
+                                        aria-hidden="true"
+                                        className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform ${isClienteExpanded ? 'rotate-90' : ''}`}
+                                    />
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500">
+                                        <Building2 aria-hidden="true" className="w-4 h-4" />
+                                    </span>
+                                    <h3 className="truncate text-sm font-medium text-zinc-900">
+                                        {cliente.cliente_nombre}
+                                    </h3>
                                 </div>
 
-                                <div className="flex items-center gap-3">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="inline-flex items-center px-2 py-1.5 rounded-full text-xs font-bold bg-edit text-white">
-                                            {areas.length} área{areas.length !== 1 ? 's' : ''}
-                                        </span>
-                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-complement/20 text-complement ">
-                                            <CheckIcon className="w-2 h-2 mr-1 font-xs" /> {totalInstalaciones} {totalInstalaciones !== 1 ? 'instalaciones' : 'instalación'}
-                                        </span>
-                                    </div>
+                                <div className="flex flex-wrap items-center gap-1.5 pl-7 sm:pl-0">
+                                    <Etiqueta>
+                                        <span className="tabular-nums">{areas.length}</span> área{areas.length !== 1 ? 's' : ''}
+                                    </Etiqueta>
+                                    <Etiqueta>
+                                        <span className="tabular-nums">{totalInstalaciones}</span> {totalInstalaciones !== 1 ? 'instalaciones' : 'instalación'}
+                                    </Etiqueta>
                                 </div>
                             </button>
 
                             {/* Contenido expandido del cliente: áreas */}
                             {isClienteExpanded && (
-                                <div className="bg-white border-t border-gray-200">
+                                <div className="border-t border-zinc-100 bg-zinc-50/50">
                                     {areas.map((area) => {
                                         const isAreaExpanded = expandedAreas.has(`${cliente.cliente_id}-${area.area_id}`);
 
                                         return (
                                             <div
                                                 key={area.area_id}
-                                                className="border-b border-gray-100 last:border-b-0"
+                                                className="border-b border-zinc-100 last:border-b-0"
                                             >
-                                                {/* Header del área */}
+                                                {/* Encabezado del área */}
                                                 <button
                                                     type="button"
                                                     onClick={() => toggleArea(cliente.cliente_id, area.area_id)}
                                                     aria-expanded={isAreaExpanded}
-                                                    className="w-full text-left flex items-center justify-between p-3 px-6 bg-gray-50 hover:bg-gray-100 cursor-pointer transition-all"
+                                                    className="w-full text-left flex items-center justify-between gap-3 py-2.5 pl-11 pr-4 hover:bg-zinc-100/60 transition-colors"
                                                 >
-                                                    <div className="flex items-center gap-3">
-                                                        {isAreaExpanded ? (
-                                                            <ChevronDown className="w-5 h-5 text-gray-400" />
-                                                        ) : (
-                                                            <ChevronRight className="w-5 h-5 text-gray-400" />
-                                                        )}
-
-                                                        <div className="w-8 h-8 rounded-lg bg-accent/30 flex items-center justify-center">
-                                                            <RoomIcon className="w-4 h-4 text-primary" />
-                                                        </div>
-
-                                                        <div>
-                                                            <span className="font-semibold text-gray-900 block">
+                                                    <div className="flex min-w-0 items-center gap-2.5">
+                                                        <ChevronRight
+                                                            aria-hidden="true"
+                                                            className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform ${isAreaExpanded ? 'rotate-90' : ''}`}
+                                                        />
+                                                        <MapPin aria-hidden="true" className="w-4 h-4 shrink-0 text-zinc-400" />
+                                                        <div className="min-w-0">
+                                                            <span className="block text-sm font-medium text-zinc-800">
                                                                 {area.area_nombre}
                                                             </span>
                                                             {area.area_descripcion && (
-                                                                <span className="text-xs text-gray-500 block max-w-xs truncate" title={area.area_descripcion}>
+                                                                <span className="block max-w-xs truncate text-xs text-zinc-500" title={area.area_descripcion}>
                                                                     {area.area_descripcion}
                                                                 </span>
                                                             )}
                                                         </div>
                                                     </div>
 
-                                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold bg-complement/20 text-complement">
-                                                        <CheckIcon className="w-2 h-2 mr-1 font-xs" /> {area.instalaciones.length} máquina{area.instalaciones.length !== 1 ? 's' : ''}
+                                                    <span className="shrink-0 text-xs text-zinc-500 tabular-nums">
+                                                        {area.instalaciones.length} máquina{area.instalaciones.length !== 1 ? 's' : ''}
                                                     </span>
                                                 </button>
 
                                                 {/* Contenido expandido del área: tabla de instalaciones */}
                                                 {isAreaExpanded && (
-                                                    <div className="border-t border-gray-100">
-                                                        <table className="w-full">
-                                                            <thead className="bg-gray-50 border-b border-gray-200">
-                                                                <tr>
-                                                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Serie / Modelo
-                                                                    </th>
-                                                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Dirección IP
-                                                                    </th>
-                                                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Fecha de instalación
-                                                                    </th>
-                                                                    <th className="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Contrato y tarifas
-                                                                    </th>
-                                                                    <th className="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Contador
-                                                                    </th>
-                                                                    {conAcciones && (
-                                                                    <th className="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">
-                                                                        Acciones
-                                                                    </th>
-                                                                    )}
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody className="divide-y divide-gray-200 bg-white">
-                                                                {area.instalaciones.map((instalacion, index) => (
-                                                                    <tr
-                                                                        key={instalacion.id_instalacion}
-                                                                        className={`${index % 2 === 0 ? 'bg-white' : 'bg-gray-80'} hover:bg-blue-50/30 transition-colors`}
-                                                                    >
-                                                                        {/* Serie / Modelo */}
-                                                                        <td className="px-6 py-4">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <div className="w-8 h-8 rounded-lg bg-edit flex items-center justify-center shadow-sm">
-                                                                                    <PrintIcon className="w-5 h-5 text-white" />
-                                                                                </div>
-                                                                                <div>
-                                                                                    <span className="font-semibold text-gray-900 block font-mono text-sm">
-                                                                                        Serie: {instalacion.serie}
-                                                                                    </span>
-                                                                                    <span className="text-xs text-gray-500 block">
-                                                                                        Modelo: {instalacion.modelo_nombre || 'Sin modelo'}
-                                                                                    </span>
-                                                                                    {instalacion.formato_impresion && (
-                                                                                        <span className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
-                                                                                            <InsertDriveFileIcon style={{ fontSize: 12 }} />
-                                                                                            {instalacion.formato_impresion}
-                                                                                            <span className="text-gray-300">|</span>
-                                                                                            <WaterDropIcon style={{ fontSize: 12 }} />
-                                                                                            {instalacion.tipo_impresion}
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
-                                                                            </div>
-                                                                        </td>
-
-
-
-                                                                        {/* IP */}
-                                                                        <td className="px-6 py-4">
-                                                                            <span className="font-mono text-xs text-text px-2.5 py-1.5 rounded items-center gap-1.5">
-
-                                                                                <LanIcon className="w-4 h-4 text-text inline-block mr-1" /> {instalacion.ip_address}
-                                                                            </span>
-                                                                        </td>
-
-                                                                        {/* Fecha Instalación */}
-                                                                        <td className="px-6 py-4">
-                                                                            <div className="flex items-center gap-2 text-sm text-text">
-                                                                                <CalendarTodayIcon className="w-4 h-4 text-text" />
-                                                                                <span>
-                                                                                    {fechaCorta(instalacion.fecha_instalacion) || 'N/A'}
-                                                                                </span>
-                                                                            </div>
-                                                                        </td>
-
-                                                                        {/* Costos Contrato */}
-                                                                        <td className="px-6 py-4">
-                                                                            <div className="flex flex-col gap-1 text-xs">
-                                                                                {instalacion.contrato_fecha_inicio && (
-                                                                                    <span className="text-gray-600">
-                                                                                        {etiquetaContrato({ fecha_inicio: instalacion.contrato_fecha_inicio, fecha_fin: instalacion.contrato_fecha_fin })}
-                                                                                    </span>
-                                                                                )}
-                                                                                <div className="flex items-center gap-1">
-                                                                                    <AttachMoneyIcon className="w-3 h-3 text-text" />
-                                                                                    <span className="text-text">B/N:</span>
-                                                                                    <span className="font-bold text-text">
-                                                                                        {tarifa(instalacion.costo_impresion_bn)} por página
-                                                                                    </span>
-                                                                                </div>
-                                                                                <div className="flex items-center gap-1">
-                                                                                    <AttachMoneyIcon className="w-3 h-3 text-text" />
-                                                                                    <span className="text-text">Color:</span>
-                                                                                    <span className="font-bold text-text">
-                                                                                        {tarifa(instalacion.costo_impresion_color)} por página
-                                                                                    </span>
-                                                                                </div>
-                                                                                <div className="flex items-center gap-1">
-                                                                                    <AttachMoneyIcon className="w-3 h-3 text-text" />
-                                                                                    <span className="text-text">Renta:</span>
-                                                                                    {instalacion.costo_renta_mensual && Number(instalacion.costo_renta_mensual) > 0 ? (
-                                                                                        <span className="font-bold text-text">
-                                                                                            ${Number(instalacion.costo_renta_mensual).toFixed(2)}
-                                                                                        </span>
-                                                                                    ) : (
-                                                                                        <span className="text-gray-400 italic">Sin renta</span>
-                                                                                    )}
-                                                                                </div>
-                                                                            </div>
-                                                                        </td>
-
-                                                                        {/* Contador */}
-                                                                        <td className="px-6 py-4 text-center">
-                                                                            <div className="flex flex-col items-center gap-1.5">
-                                                                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${instalacion.contador_acumulativo
-                                                                                        ? 'bg-green-100 text-green-700'
-                                                                                        : 'bg-orange-100 text-orange-700'
-                                                                                    }`}>
-                                                                                    {instalacion.contador_acumulativo ? 'Acumulativo' : 'No acumulativo'}
-                                                                                </span>
-                                                                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${instalacion.contabilidad_por_usuario
-                                                                                        ? 'bg-blue-100 text-blue-700'
-                                                                                        : 'bg-gray-100 text-gray-500'
-                                                                                    }`}>
-                                                                                    {instalacion.contabilidad_por_usuario ? 'Por usuario' : 'Global'}
-                                                                                </span>
-                                                                            </div>
-                                                                        </td>
-
-                                                                        {/* Acciones */}
+                                                    <div className="border-t border-zinc-100 bg-white">
+                                                        <div className="overflow-x-auto">
+                                                            <table className="pf-tabla">
+                                                                <thead>
+                                                                    <tr>
+                                                                        <th scope="col">Serie / Modelo</th>
+                                                                        <th scope="col">Dirección IP</th>
+                                                                        <th scope="col">Fecha de instalación</th>
+                                                                        <th scope="col">Contrato y tarifas</th>
+                                                                        <th scope="col">Contador</th>
                                                                         {conAcciones && (
-                                                                        <td className="px-6 py-4">
-                                                                            <div className="flex items-center justify-center gap-2">
-                                                                                {onEdit && (
-                                                                                    <button
-                                                                                        onClick={(e) => {
-                                                                                            e.stopPropagation();
-                                                                                            onEdit(instalacion);
-                                                                                        }}
-                                                                                        className="cursor-pointer p-2 bg-edit/20 text-edit border-edit rounded-lg hover:bg-edit/50 transition-colors hover:text-white"
-                                                                                        title="Editar instalación"
-                                                                                        aria-label={`Editar la instalación de ${instalacion.serie}`}
-                                                                                    >
-                                                                                        <Edit size={18} />
-                                                                                    </button>
-                                                                                )}
-
-                                                                                {onRetirar && (
-                                                                                    <button
-                                                                                        onClick={(e) => {
-                                                                                            e.stopPropagation();
-                                                                                            onRetirar(instalacion);
-                                                                                        }}
-                                                                                        className="p-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
-                                                                                        title="Retirar instalación"
-                                                                                        aria-label={`Retirar la instalación de ${instalacion.serie}`}
-                                                                                    >
-                                                                                        <Trash2 size={18} />
-                                                                                    </button>
-                                                                                )}
-                                                                            </div>
-                                                                        </td>
+                                                                        <th scope="col" className="text-right">
+                                                                            <span className="sr-only">Acciones</span>
+                                                                        </th>
                                                                         )}
                                                                     </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
+                                                                </thead>
+                                                                <tbody>
+                                                                    {area.instalaciones.map((instalacion) => (
+                                                                        <tr key={instalacion.id_instalacion}>
+                                                                            {/* Serie / Modelo */}
+                                                                            <td className="!py-2.5">
+                                                                                <span className="block font-mono text-[13px] font-medium tabular-nums text-zinc-900">
+                                                                                    {instalacion.serie}
+                                                                                </span>
+                                                                                <span className="block text-xs text-zinc-500">
+                                                                                    {instalacion.modelo_nombre || 'Sin modelo'}
+                                                                                    {instalacion.formato_impresion && (
+                                                                                        <> · {instalacion.formato_impresion} · {instalacion.tipo_impresion}</>
+                                                                                    )}
+                                                                                </span>
+                                                                            </td>
+
+                                                                            {/* IP */}
+                                                                            <td>
+                                                                                {instalacion.ip_address
+                                                                                    ? <span className="font-mono text-xs tabular-nums text-zinc-700">{instalacion.ip_address}</span>
+                                                                                    : <span className="text-zinc-400">—</span>}
+                                                                            </td>
+
+                                                                            {/* Fecha de instalación */}
+                                                                            <td className="whitespace-nowrap tabular-nums text-zinc-700">
+                                                                                {fechaCorta(instalacion.fecha_instalacion) || <span className="text-zinc-400">—</span>}
+                                                                            </td>
+
+                                                                            {/* Contrato y tarifas */}
+                                                                            <td className="!py-2.5">
+                                                                                <div className="flex flex-col gap-0.5 text-xs text-zinc-500">
+                                                                                    {instalacion.contrato_fecha_inicio && (
+                                                                                        <span className="text-zinc-700">
+                                                                                            {etiquetaContrato({ fecha_inicio: instalacion.contrato_fecha_inicio, fecha_fin: instalacion.contrato_fecha_fin })}
+                                                                                        </span>
+                                                                                    )}
+                                                                                    <span className="whitespace-nowrap">
+                                                                                        B/N <span className="tabular-nums text-zinc-700">{tarifa(instalacion.costo_impresion_bn)}</span>
+                                                                                        <span aria-hidden="true" className="mx-1 text-zinc-300">·</span>
+                                                                                        Color <span className="tabular-nums text-zinc-700">{tarifa(instalacion.costo_impresion_color)}</span>
+                                                                                        <span className="text-zinc-400"> por página</span>
+                                                                                    </span>
+                                                                                    <span className="whitespace-nowrap">
+                                                                                        Renta{' '}
+                                                                                        {instalacion.costo_renta_mensual && Number(instalacion.costo_renta_mensual) > 0 ? (
+                                                                                            <span className="tabular-nums text-zinc-700">
+                                                                                                ${Number(instalacion.costo_renta_mensual).toFixed(2)}
+                                                                                            </span>
+                                                                                        ) : (
+                                                                                            <span className="text-zinc-400">sin renta</span>
+                                                                                        )}
+                                                                                    </span>
+                                                                                </div>
+                                                                            </td>
+
+                                                                            {/* Contador */}
+                                                                            <td>
+                                                                                <div className="flex flex-wrap gap-1">
+                                                                                    <Etiqueta tono={instalacion.contador_acumulativo ? 'neutro' : 'aviso'}>
+                                                                                        {instalacion.contador_acumulativo ? 'Acumulativo' : 'No acumulativo'}
+                                                                                    </Etiqueta>
+                                                                                    <Etiqueta tono={instalacion.contabilidad_por_usuario ? 'info' : 'neutro'}>
+                                                                                        {instalacion.contabilidad_por_usuario ? 'Por usuario' : 'Global'}
+                                                                                    </Etiqueta>
+                                                                                </div>
+                                                                            </td>
+
+                                                                            {/* Acciones */}
+                                                                            {conAcciones && (
+                                                                            <td className="text-right">
+                                                                                <div className="flex items-center justify-end gap-1">
+                                                                                    {onEdit && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={(e) => {
+                                                                                                e.stopPropagation();
+                                                                                                onEdit(instalacion);
+                                                                                            }}
+                                                                                            className="pf-boton-icono"
+                                                                                            title="Editar instalación"
+                                                                                            aria-label={`Editar la instalación de ${instalacion.serie}`}
+                                                                                        >
+                                                                                            <Pencil aria-hidden="true" size={16} />
+                                                                                        </button>
+                                                                                    )}
+
+                                                                                    {onRetirar && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={(e) => {
+                                                                                                e.stopPropagation();
+                                                                                                onRetirar(instalacion);
+                                                                                            }}
+                                                                                            className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600"
+                                                                                            title="Retirar instalación"
+                                                                                            aria-label={`Retirar la instalación de ${instalacion.serie}`}
+                                                                                        >
+                                                                                            <Trash2 aria-hidden="true" size={16} />
+                                                                                        </button>
+                                                                                    )}
+                                                                                </div>
+                                                                            </td>
+                                                                            )}
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
 
                                                         {/* Observaciones (si existen) */}
                                                         {area.instalaciones.some(i => i.observaciones) && (
-                                                            <div className="px-6 py-3 bg-blue-50 border-t border-blue-100">
-                                                                <p className="text-xs font-semibold text-blue-800 mb-2">Observaciones:</p>
+                                                            <div className="border-t border-zinc-100 px-4 py-3">
+                                                                <p className="mb-1.5 text-xs font-medium text-zinc-700">Observaciones</p>
                                                                 {area.instalaciones
                                                                     .filter(i => i.observaciones)
                                                                     .map(i => (
-                                                                        <div key={i.id_instalacion} className="text-xs text-blue-700 mb-1">
-                                                                            <span className="font-mono font-semibold">{i.serie}:</span> {i.observaciones}
-                                                                        </div>
+                                                                        <p key={i.id_instalacion} className="mb-1 text-xs text-zinc-600 last:mb-0">
+                                                                            <span className="font-mono font-medium text-zinc-800">{i.serie}:</span> {i.observaciones}
+                                                                        </p>
                                                                     ))}
                                                             </div>
                                                         )}
 
-                                                        {/* Footer del área */}
-                                                        <div className="bg-gray-50 px-6 py-3 border-t border-gray-200">
-                                                            <div className="flex items-center justify-between text-sm">
-                                                                <span className="text-gray-600">
-                                                                    Total de máquinas en esta área: <span className="font-bold text-gray-900">{area.instalaciones.length}</span>
-                                                                </span>
-                                                            </div>
+                                                        {/* Pie del área */}
+                                                        <div className="border-t border-zinc-100 px-4 py-2.5 text-xs text-zinc-500">
+                                                            Total de máquinas en esta área: <span className="font-medium tabular-nums text-zinc-900">{area.instalaciones.length}</span>
                                                         </div>
                                                     </div>
                                                 )}
@@ -493,22 +423,24 @@ export const InstalacionesList: React.FC<InstalacionesListProps> = ({
                                     })}
                                 </div>
                             )}
-                        </div>
+                        </li>
                     );
                 })}
-            </div>
+            </ul>
 
             {/* Paginación */}
             {totalPaginas > 1 && (
-                <Paginacion
-                    paginaActual={paginaActual}
-                    totalPaginas={totalPaginas}
-                    indiceInicio={indiceInicio}
-                    indiceFin={indiceFin}
-                    totalItems={totalClientes}
-                    onCambiarPagina={handleCambiarPagina}
-                    nombreEntidad="clientes"
-                />
+                <div className="border-t border-zinc-200 px-4 py-3">
+                    <Paginacion
+                        paginaActual={paginaActual}
+                        totalPaginas={totalPaginas}
+                        indiceInicio={indiceInicio}
+                        indiceFin={indiceFin}
+                        totalItems={totalClientes}
+                        onCambiarPagina={handleCambiarPagina}
+                        nombreEntidad="clientes"
+                    />
+                </div>
             )}
         </div>
     );

@@ -17,7 +17,7 @@ interface BusquedaInteligenteClientesProps {
 
 export const BusquedaInteligenteClientes: React.FC<BusquedaInteligenteClientesProps> = ({
     onSeleccionar,
-    placeholder = "Buscar cliente por nombre o RUC...",
+    placeholder = "Buscar cliente por nombre o RUC…",
     className = "",
     itemsCompletos = [],
     onEnter,
@@ -70,19 +70,19 @@ export const BusquedaInteligenteClientes: React.FC<BusquedaInteligenteClientesPr
             className={className}
             disabled={disabled}
             renderItem={(cliente) => (
-                <div className="flex flex-col py-1">
-                    <div className="flex items-center justify-between">
-                        <span className="font-semibold text-gray-900 text-sm">
+                <div className="flex min-w-0 flex-col">
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="truncate text-sm font-medium text-zinc-900">
                             {cliente.nombre}
                         </span>
                         {cliente.ruc && (
-                            <span className="text-xs bg-secondary/90 text-white px-2 py-0.5 rounded font-medium">
-                                RUC: {cliente.ruc}
+                            <span className="flex-shrink-0 text-xs text-zinc-500 tabular-nums">
+                                RUC {cliente.ruc}
                             </span>
                         )}
                     </div>
                     {(cliente.razon_social && cliente.razon_social !== cliente.nombre) && (
-                        <span className="text-xs text-gray-500 mt-0.5 truncate italic">
+                        <span className="mt-0.5 truncate text-xs text-zinc-500">
                             {cliente.razon_social}
                         </span>
                     )}

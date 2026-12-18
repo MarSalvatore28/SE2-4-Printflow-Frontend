@@ -12,7 +12,9 @@ import {
     retirarInstalacion,
     updateInstalacion
 } from '@services/Instalaciones/instalaciones.service';
-import { X } from 'lucide-react';
+import { Loader2, Plus, RotateCcw, X } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
 import { AvisoSoloLectura } from '@components/auth/AvisoSoloLectura';
 import { usePermisos } from '@hooks/usePermisos';
 import { ModalEditarInstalacion } from '@app/maquina_asignacion/components/ModalEditarInstalacion';
@@ -22,7 +24,7 @@ import {
     filtrarInstalaciones,
     type DatosEdicionInstalacion,
 } from '@app/maquina_asignacion/utils/instalaciones';
-import { clasePestana } from '@utils/pestanas';
+import { CLASE_BARRA_PESTANAS, clasePestana } from '@utils/pestanas';
 
 // Instalaciones activas de un cliente, o de todos los clientes si no se indica
 // (todas en una sola consulta, en lugar de una por cliente)
@@ -86,7 +88,7 @@ const InstalacionesPage = () => {
             setInstalaciones(await cargarInstalaciones(clienteId));
         } catch (err) {
             console.error('Error fetching instalaciones:', err);
-            setErrorCarga('Error al cargar las instalaciones. Por favor, intente de nuevo.');
+            setErrorCarga('Error al cargar las instalaciones. Intenta de nuevo.');
         } finally {
             setLoading(false);
         }
@@ -101,7 +103,7 @@ const InstalacionesPage = () => {
             await fetchInstalaciones();
         } catch (err) {
             console.error('Error fetching data:', err);
-            setErrorCarga('Error al cargar los datos. Por favor, intente de nuevo.');
+            setErrorCarga('Error al cargar los datos. Intenta de nuevo.');
         } finally {
             setLoading(false);
         }
@@ -162,7 +164,7 @@ const InstalacionesPage = () => {
         const { instalacion, editData } = modalEdit;
 
         if (!instalacion || !editData.ip_address.trim()) {
-            setErrorEdicion('Debe ingresar una dirección IP válida');
+            setErrorEdicion('Ingresa una dirección IP válida.');
             return;
         }
 
@@ -282,14 +284,15 @@ const InstalacionesPage = () => {
     const renderLista = () => {
         if (loading) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando instalaciones…
                 </div>
             );
         }
         if (errorCarga) {
             return (
-                <div role="alert" className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100 italic">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {errorCarga}
                 </div>
             );
@@ -305,20 +308,30 @@ const InstalacionesPage = () => {
     };
 
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de instalaciones</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Asignaciones"
+                descripcion="Qué máquina está instalada en qué cliente y área, con su IP y su contrato."
+                acciones={puedeEditarCatalogos && activeTab === 'listar' ? (
+                    <Boton variante="primario" icono={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => setActiveTab('agregar')}>
+                        Nueva instalación
+                    </Boton>
+                ) : undefined}
+            />
             {!puedeEditarCatalogos && <AvisoSoloLectura acciones="crear, editar o retirar instalaciones" />}
 
-            {/* Tabs */}
-            <div className="flex flex-wrap border-b border-gray-100 p-2 gap-2 md:gap-4">
+            {/* Pestañas */}
+            <div className={CLASE_BARRA_PESTANAS}>
                 <button
+                    type="button"
                     onClick={() => setActiveTab('listar')}
                     className={clasePestana(activeTab === 'listar')}
                 >
-                    Listar instalaciones
+                    Listado
                 </button>
                 {puedeEditarCatalogos && (
                 <button
+                    type="button"
                     onClick={() => setActiveTab('agregar')}
                     className={clasePestana(activeTab === 'agregar')}
                 >
@@ -327,82 +340,80 @@ const InstalacionesPage = () => {
                 )}
             </div>
 
-            {/* Content */}
-            <div className="py-4 md:p-8">
-                {/* Error Message */}
-                {error && (
-                    <div role="alert" className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-                        <div className="flex items-start gap-3">
-                            <div className="flex-1">
-                                <p className="text-sm font-semibold text-red-800">Error</p>
-                                <p className="text-sm text-red-700 mt-1">{error}</p>
-                            </div>
-                            <button
-                                onClick={() => setError(null)}
-                                aria-label="Cerrar aviso"
-                                className="text-red-500 hover:text-red-700"
-                            >
-                                <X size={20} />
-                            </button>
-                        </div>
+            {/* Error de una acción: la lista sigue debajo */}
+            {error && (
+                <div role="alert" className="mb-4 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3">
+                    <div className="flex-1 text-sm">
+                        <p className="font-medium text-red-800">No se pudo completar la acción</p>
+                        <p className="mt-0.5 text-red-700">{error}</p>
                     </div>
-                )}
+                    <button
+                        type="button"
+                        onClick={() => setError(null)}
+                        aria-label="Cerrar aviso"
+                        className="pf-boton-icono !h-7 !w-7 text-red-600 hover:!bg-red-100 hover:!text-red-800"
+                    >
+                        <X aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
 
-                {activeTab === 'agregar' ? (
-                    <InstalacionForm
-                        key={formKey}
-                        onSuccess={handleInstalacionSuccess}
-                        onCancel={handleCancel}
-                        clientesDisponibles={clientsList}
-                        multipleSelection={true}
-                    />
-                ) : (
-                    <div className="flex flex-col gap-6">
-                        {/* Filtros */}
-                        <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <div className="flex-1 w-full">
-                                <label htmlFor="filtro-instalaciones-cliente" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Filtrar por Cliente
-                                </label>
-                                <BusquedaInteligenteClientes
-                                    inputId="filtro-instalaciones-cliente"
-                                    onSeleccionar={handleSelectCliente}
-                                    placeholder="Buscar por cliente..."
-                                    itemsCompletos={clientsList}
-                                    onClear={() => {
-                                        setFilterClientId(null);
-                                        void fetchInstalaciones();
-                                    }}
-                                />
-                            </div>
-
-                            <div className="flex-1 w-full">
-                                <label htmlFor="filtro-instalaciones-texto" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Búsqueda general
-                                </label>
-                                <input
-                                    id="filtro-instalaciones-texto"
-                                    type="text"
-                                    placeholder="Buscar por serie, modelo, área o IP..."
-                                    value={filterTerm}
-                                    onChange={(e) => setFilterTerm(e.target.value)}
-                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-                                />
-                            </div>
-
-                            <button
-                                onClick={handleRefresh}
-                                className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
-                            >
-                                Ver todos
-                            </button>
+            {activeTab === 'agregar' ? (
+                <InstalacionForm
+                    key={formKey}
+                    onSuccess={handleInstalacionSuccess}
+                    onCancel={handleCancel}
+                    clientesDisponibles={clientsList}
+                    multipleSelection={true}
+                />
+            ) : (
+                <div className="flex flex-col gap-4">
+                    {/* Filtros */}
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end">
+                        <div className="flex-1 w-full">
+                            <label htmlFor="filtro-instalaciones-cliente" className="pf-label">
+                                Filtrar por cliente
+                            </label>
+                            <BusquedaInteligenteClientes
+                                inputId="filtro-instalaciones-cliente"
+                                onSeleccionar={handleSelectCliente}
+                                placeholder="Buscar por cliente"
+                                itemsCompletos={clientsList}
+                                onClear={() => {
+                                    setFilterClientId(null);
+                                    void fetchInstalaciones();
+                                }}
+                            />
                         </div>
 
-                        {/* Lista */}
-                        {renderLista()}
+                        <div className="flex-1 w-full">
+                            <label htmlFor="filtro-instalaciones-texto" className="pf-label">
+                                Búsqueda general
+                            </label>
+                            <input
+                                id="filtro-instalaciones-texto"
+                                type="text"
+                                placeholder="Serie, modelo, área o IP"
+                                value={filterTerm}
+                                onChange={(e) => setFilterTerm(e.target.value)}
+                                className="pf-input"
+                            />
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleRefresh}
+                            className="pf-boton-fantasma"
+                        >
+                            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                            Quitar filtros
+                        </button>
                     </div>
-                )}
-            </div>
+
+                    {/* Lista */}
+                    {renderLista()}
+                </div>
+            )}
 
             {/* Modal Retirar Instalación */}
             <ModalConfirmacion
@@ -413,35 +424,35 @@ const InstalacionesPage = () => {
                 title="¿Retirar instalación?"
                 message={
                     <>
-                        <p className="mb-4">
-                            ¿Estás seguro de que deseas retirar la instalación de la máquina{' '}
-                            <strong>{modalRetirar.instalacion?.serie}</strong>?
+                        <p>
+                            ¿Seguro que quieres retirar la instalación de la máquina{' '}
+                            <strong className="font-mono font-medium text-zinc-900">{modalRetirar.instalacion?.serie}</strong>?
                         </p>
-                        <p className="text-sm text-gray-600 mb-4">
-                            Área: <strong>{modalRetirar.instalacion?.area_nombre}</strong>
+                        <p className="mt-1 text-sm text-zinc-500">
+                            Área: <span className="font-medium text-zinc-800">{modalRetirar.instalacion?.area_nombre}</span>
                         </p>
                         <div className="mt-4">
-                            <label htmlFor="fecha_retiro" className="block text-sm font-medium text-gray-700 mb-2">
+                            <label htmlFor="fecha_retiro" className="pf-label">
                                 Fecha de retiro
                             </label>
                             <input
                                 id="fecha_retiro"
                                 type="date"
                                 max={hoy()}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                                className="pf-input tabular-nums"
                                 value={fechaRetiro}
                                 onChange={(e) => setFechaRetiro(e.target.value)}
                             />
                         </div>
                         <div className="mt-4">
-                            <label htmlFor="retiro-observaciones" className="block text-sm font-medium text-gray-700 mb-2">
-                                Observaciones del retiro (opcional)
+                            <label htmlFor="retiro-observaciones" className="pf-label">
+                                Observaciones del retiro <span className="font-normal text-zinc-400">(opcional)</span>
                             </label>
                             <textarea
                                 id="retiro-observaciones"
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent resize-none"
+                                className="pf-input resize-none"
                                 rows={3}
-                                placeholder="Motivo del retiro, estado de la máquina, etc..."
+                                placeholder="Motivo del retiro, estado de la máquina, etc."
                                 value={modalRetirar.observaciones}
                                 onChange={(e) =>
                                     setModalRetirar({ ...modalRetirar, observaciones: e.target.value })

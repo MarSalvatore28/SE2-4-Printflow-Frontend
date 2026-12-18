@@ -62,7 +62,7 @@ describe('validarFormularioInstalacion', () => {
             maquinas: [maquina(1), maquina(2, { area_id: 0, ip_address: '' }), maquina(3, { ip_address: '10.0.0' })],
         });
         expect(errores).toEqual({
-            area_1: 'Seleccione un área para la máquina SER2',
+            area_1: 'Elige un área para la máquina SER2',
             ip_1: 'La máquina SER2 requiere una dirección IP',
             ip_2: 'IP inválida para SER3',
         });

@@ -198,7 +198,7 @@ const ClientesPage = () => {
             setAllClients(uniqueClients);
         } catch (err) {
             console.error('Error fetching clients:', err);
-            setError('Error al cargar la lista de clientes. Por favor, intente de nuevo.');
+            setError('Error al cargar la lista de clientes. Inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }

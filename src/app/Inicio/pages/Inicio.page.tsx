@@ -130,7 +130,7 @@ const InicioPage = () => {
                 />
             </section>
 
-            <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="mt-6 grid gap-6 2xl:grid-cols-[minmax(0,1fr)_20rem]">
                 <Tarjeta
                     titulo="Últimos lotes recibidos"
                     descripcion="Las lecturas llegan en lotes; cada uno se aprueba antes de facturarse."
@@ -184,7 +184,7 @@ const InicioPage = () => {
                     )}
                 </Tarjeta>
 
-                <nav aria-label="Accesos directos" className="pf-tarjeta p-2 self-start">
+                <nav aria-label="Accesos directos" className="pf-tarjeta p-2 self-start grid sm:grid-cols-3 2xl:block">
                     {SECCIONES.map((seccion) => {
                         const items = visibles.filter((m) => m.seccion === seccion);
                         if (items.length === 0) return null;

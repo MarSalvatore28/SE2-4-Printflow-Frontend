@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { type InstalacionActivaCliente } from '@models/Instalacion/Instalacion.types';
 import { useDialogoAccesible } from '@hooks/useDialogoAccesible';
 import { hoyIso, type DatosEdicionInstalacion } from '@app/maquina_asignacion/utils/instalaciones';
@@ -32,66 +32,59 @@ export const ModalEditarInstalacion = ({
     const cambiar = (cambios: Partial<DatosEdicionInstalacion>) => onCambiar({ ...datos, ...cambios });
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4">
             <div
                 ref={dialogoRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={idTitulo}
                 tabIndex={-1}
-                className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md focus:outline-none"
+                className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-flotante focus:outline-none"
             >
-                <div className="flex items-center justify-between mb-6">
-                    <h3 id={idTitulo} className="text-xl font-bold text-gray-900">Editar instalación</h3>
+                <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4">
+                    <div className="min-w-0">
+                        <h3 id={idTitulo} className="text-base font-semibold text-zinc-900">Editar instalación</h3>
+                        <p className="mt-0.5 text-xs text-zinc-500">
+                            <span className="font-mono tabular-nums text-zinc-700">{instalacion.serie}</span>
+                            {' · '}{instalacion.modelo_nombre || 'Sin modelo'}
+                            {' · '}{instalacion.area_nombre}
+                        </p>
+                    </div>
                     <button
+                        type="button"
                         onClick={onCerrar}
                         aria-label="Cerrar"
-                        className="text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-full p-1 transition-colors"
+                        className="pf-boton-icono -mr-1.5 -mt-1 shrink-0"
                     >
-                        <X size={20} />
+                        <X aria-hidden="true" className="h-4 w-4" />
                     </button>
                 </div>
 
-                <div className="mb-6 space-y-5">
+                <div className="space-y-5 overflow-y-auto px-5 py-5">
                     {error && (
-                        <div role="alert" className="p-3 bg-red-50 text-red-700 rounded-lg border border-red-200 text-sm">
+                        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800">
                             {error}
                         </div>
                     )}
-                    {/* Información estática de la máquina */}
-                    <div className="bg-blue-50/50 p-4 rounded-lg border border-blue-100 text-sm text-gray-700">
-                        <p>
-                            <span className="font-semibold text-gray-900">Máquina:</span>{' '}
-                            {instalacion.serie}
-                        </p>
-                        <p className="my-1">
-                            <span className="font-semibold text-gray-900">Modelo:</span>{' '}
-                            {instalacion.modelo_nombre || 'Sin modelo'}
-                        </p>
-                        <p>
-                            <span className="font-semibold text-gray-900">Área:</span>{' '}
-                            {instalacion.area_nombre}
-                        </p>
-                    </div>
 
                     <div>
-                        <label htmlFor="editar-instalacion-ip" className="block text-sm font-semibold text-gray-700 mb-1">
-                            Dirección IP *
+                        <label htmlFor="editar-instalacion-ip" className="pf-label">
+                            Dirección IP <span className="text-granate-700" aria-hidden="true">*</span>
                         </label>
                         <input
                             id="editar-instalacion-ip"
                             type="text"
                             value={datos.ip_address}
                             onChange={(e) => cambiar({ ip_address: e.target.value })}
-                            placeholder="Ej: 192.168.1.100"
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm transition-all"
+                            placeholder="Ej.: 192.168.1.100"
+                            className="pf-input font-mono tabular-nums"
                             pattern="^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$"
                         />
                     </div>
 
                     <div>
-                        <label htmlFor="editar-instalacion-fecha" className="block text-sm font-semibold text-gray-700 mb-1">
-                            Fecha de Instalación
+                        <label htmlFor="editar-instalacion-fecha" className="pf-label">
+                            Fecha de instalación
                         </label>
                         <input
                             id="editar-instalacion-fecha"
@@ -99,13 +92,13 @@ export const ModalEditarInstalacion = ({
                             value={datos.fecha_instalacion}
                             max={hoyIso()}
                             onChange={(e) => cambiar({ fecha_instalacion: e.target.value })}
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-all"
+                            className="pf-input tabular-nums"
                         />
                     </div>
 
                     {instalacion.renta_equipo ? (
                         <div>
-                            <label htmlFor="editar-instalacion-renta" className="block text-sm font-semibold text-gray-700 mb-1">
+                            <label htmlFor="editar-instalacion-renta" className="pf-label">
                                 Costo de renta mensual ($)
                             </label>
                             <input
@@ -115,21 +108,19 @@ export const ModalEditarInstalacion = ({
                                 step="0.01"
                                 value={datos.costo_renta_mensual}
                                 onChange={(e) => cambiar({ costo_renta_mensual: Number(e.target.value) })}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-all"
+                                className="pf-input tabular-nums"
                             />
                         </div>
                     ) : (
-                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
-                           <p className="block text-sm font-semibold text-gray-700 mb-1">
-                                Costo de renta mensual
-                            </p>
-                            <p className="text-sm font-medium text-gray-500">
+                        <div>
+                            <p className="pf-label">Costo de renta mensual</p>
+                            <p className="text-sm text-zinc-500">
                                 El contrato asociado no incluye cobro por renta de equipo.
                             </p>
                         </div>
                     )}
 
-                    <div className="flex flex-col gap-3 pt-2 bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <div className="flex flex-col gap-3 border-t border-zinc-200 pt-4">
                         <label className="flex items-center cursor-pointer">
                             <input
                                 type="checkbox"
@@ -138,9 +129,9 @@ export const ModalEditarInstalacion = ({
                                     ? { contabilidad_por_usuario: true }
                                     // Sin contabilidad por usuario el contador es acumulativo, igual que al crear
                                     : { contabilidad_por_usuario: false, contador_acumulativo: true })}
-                                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                                className="h-4 w-4 rounded border-zinc-300 accent-granate-700 cursor-pointer"
                             />
-                            <span className="ml-3 text-sm font-medium text-gray-700">Contabilidad por usuario</span>
+                            <span className="ml-2.5 text-sm text-zinc-800">Contabilidad por usuario</span>
                         </label>
 
                         <label className={`flex items-center ${datos.contabilidad_por_usuario ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
@@ -149,28 +140,32 @@ export const ModalEditarInstalacion = ({
                                 checked={datos.contador_acumulativo}
                                 disabled={!datos.contabilidad_por_usuario}
                                 onChange={(e) => cambiar({ contador_acumulativo: e.target.checked })}
-                                className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed"
+                                className="h-4 w-4 rounded border-zinc-300 accent-granate-700 cursor-pointer disabled:cursor-not-allowed"
                             />
-                            <span className="ml-3 text-sm font-medium text-gray-700">
-                                Contador acumulativo{!datos.contabilidad_por_usuario && ' (obligatorio sin contabilidad por usuario)'}
+                            <span className="ml-2.5 text-sm text-zinc-800">
+                                Contador acumulativo{!datos.contabilidad_por_usuario && <span className="text-zinc-500"> (obligatorio sin contabilidad por usuario)</span>}
                             </span>
                         </label>
                     </div>
                 </div>
 
-                <div className="flex gap-3 pt-2 border-t border-gray-100">
+                <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-zinc-50/60 px-5 py-4 sm:flex-row sm:justify-end">
                     <button
+                        type="button"
                         onClick={onCerrar}
-                        className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-semibold"
+                        className="pf-boton-secundario"
                     >
                         Cancelar
                     </button>
                     <button
+                        type="button"
                         onClick={onGuardar}
-                        className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold"
+                        className="pf-boton-primario"
                         disabled={guardando || !datos.ip_address.trim()}
+                        aria-busy={guardando || undefined}
                     >
-                        {guardando ? 'Guardando...' : 'Guardar cambios'}
+                        {guardando && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                        {guardando ? 'Guardando…' : 'Guardar cambios'}
                     </button>
                 </div>
             </div>

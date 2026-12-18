@@ -1,7 +1,7 @@
 import React from 'react';
 import { type ClienteFormData, type ClienteParaTabla } from '@models/Cliente/cliente.types';
 import { BuscadorInteligente } from '@components/Shared/BuscadorInteligente';
-import { OPCIONES_FACTURACION } from '@app/Clientes/utils/formularioCliente';
+import { OPCIONES_FACTURACION, normalizarDecimal } from '@app/Clientes/utils/formularioCliente';
 import HomeRepairServiceIcon from '@mui/icons-material/HomeRepairService';
 import CandlestickChartIcon from '@mui/icons-material/CandlestickChart';
 import SupervisorAccountIcon from '@mui/icons-material/SupervisorAccount';
@@ -46,18 +46,14 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
         });
     };
 
+    // La coma decimal se convierte en punto (normalizarDecimal); lo que no es un número no entra
     const handleNumericChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        const regex = /^\d*(?:\.\d*)?$/;
-
-        if (value === '') {
-            onChange(e);
-            return;
-        }
-
-        if (regex.test(value)) {
-            onChange(e);
-        }
+        const valor = normalizarDecimal(e.target.value);
+        if (valor === null) return;
+        onChange({
+            ...e,
+            target: { name: e.target.name, value: valor, type: 'text' }
+        } as unknown as React.ChangeEvent<HTMLInputElement>);
     };
 
     const preventNegativeKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -201,6 +197,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                 className={standardInputClass}
                                 placeholder="0"
                                 value={formData.impresiones_bn_incluidas ?? ''}
+                                inputMode="decimal"
                                 onChange={handleNumericChange}
                                 onKeyDown={preventNegativeKey}
                             />
@@ -214,6 +211,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                 className={standardInputClass}
                                 placeholder="0"
                                 value={formData.impresiones_color_incluidas ?? ''}
+                                inputMode="decimal"
                                 onChange={handleNumericChange}
                                 onKeyDown={preventNegativeKey}
                             />
@@ -238,6 +236,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                     className={`${standardInputClass} pl-6`}
                                     placeholder="0.0000"
                                     value={formData.costo_impresion_bn ?? ''}
+                                    inputMode="decimal"
                                     onChange={handleNumericChange}
                                     onKeyDown={preventNegativeKey}
                                 />
@@ -254,6 +253,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                     className={`${standardInputClass} pl-6`}
                                     placeholder="0.0000"
                                     value={formData.costo_impresion_color ?? ''}
+                                    inputMode="decimal"
                                     onChange={handleNumericChange}
                                     onKeyDown={preventNegativeKey}
                                 />
@@ -283,6 +283,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                     className={`${standardInputClass} pl-6`}
                                     placeholder="0.0000"
                                     value={formData.costo_excedente_impresion_bn ?? ''}
+                                    inputMode="decimal"
                                     onChange={handleNumericChange}
                                     onKeyDown={preventNegativeKey}
                                 />
@@ -299,6 +300,7 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                                     className={`${standardInputClass} pl-6`}
                                     placeholder="0.0000"
                                     value={formData.costo_excedente_impresion_color ?? ''}
+                                    inputMode="decimal"
                                     onChange={handleNumericChange}
                                     onKeyDown={preventNegativeKey}
                                 />

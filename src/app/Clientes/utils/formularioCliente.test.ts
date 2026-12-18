@@ -8,6 +8,7 @@ import {
     esPestanaContrato,
     etiquetaFacturacion,
     normalizarFacturacion,
+    normalizarDecimal,
     faltanteCliente,
     faltanteContrato,
     filtrarClientes,
@@ -164,5 +165,28 @@ describe('modo de facturación', () => {
         expect(etiquetaFacturacion('Todo como Color')).toBe('Todo como color');
         expect(etiquetaFacturacion('Diferenciar B/N de Color')).toBe('Diferenciar B/N de color');
         expect(etiquetaFacturacion(null)).toBe('-');
+    });
+});
+
+describe('normalizarDecimal (tarifas y cantidades del contrato)', () => {
+    it('la coma decimal se guarda como punto: «0,025» es 0.025 y no 25', () => {
+        expect(normalizarDecimal('0,025')).toBe('0.025');
+        expect(Number(normalizarDecimal('0,025'))).toBe(0.025);
+        expect(normalizarDecimal('0,')).toBe('0.');
+        expect(normalizarDecimal(',5')).toBe('.5');
+    });
+
+    it('el punto y los enteros siguen igual', () => {
+        expect(normalizarDecimal('0.025')).toBe('0.025');
+        expect(normalizarDecimal('5000')).toBe('5000');
+        expect(normalizarDecimal('')).toBe('');
+    });
+
+    it('lo que no es un número no entra (el campo no cambia)', () => {
+        expect(normalizarDecimal('abc')).toBeNull();
+        expect(normalizarDecimal('0,0,25')).toBeNull();
+        expect(normalizarDecimal('1.234,56')).toBeNull();
+        expect(normalizarDecimal('-1')).toBeNull();
+        expect(normalizarDecimal('1e3')).toBeNull();
     });
 });

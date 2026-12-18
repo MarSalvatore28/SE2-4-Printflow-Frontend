@@ -95,6 +95,15 @@ export const faltanteCliente = (datos: FormularioCliente): string | null => {
 
 // Contrato desde las pestañas «Crear contrato» y «Editar contrato».
 // Copias e impresiones comparten tarifas: las de copia toman las de impresión.
+// Lo que se escribe en un campo de cantidad o tarifa del contrato. En Ecuador la coma es el
+// separador decimal: «0,025» se guarda como «0.025». Antes la coma se descartaba en silencio y
+// «0,025» quedaba «0025» = $25 por página. Devuelve null si el texto no es un número válido
+// (letras, dos separadores, «1.234,56»): el campo no cambia.
+export const normalizarDecimal = (texto: string): string | null => {
+  const conPunto = texto.trim().replace(',', '.');
+  return /^\d*(?:\.\d*)?$/.test(conPunto) ? conPunto : null;
+};
+
 export const datosContrato = (datos: FormularioCliente) => ({
     fecha_inicio: datos.fecha_inicio,
     fecha_fin: datos.fecha_fin || null,

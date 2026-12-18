@@ -19,3 +19,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 COPY errores/ /usr/share/nginx/_errores/
 USER 101
 EXPOSE 80
+# Docker (y `up -d --wait` del despliegue) sabe si nginx responde de verdad, no solo si el proceso corre.
+# wget viene en la imagen alpine (busybox).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1

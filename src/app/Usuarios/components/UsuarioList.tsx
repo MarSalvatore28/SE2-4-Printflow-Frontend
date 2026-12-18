@@ -4,6 +4,7 @@ import DataTable from '@components/Shared/DataTable';
 import { Paginacion } from '@components/Shared/Paginacion';
 import { etiquetaRol } from '@utils/permisos';
 import type { Usuario } from '@models/Usuario/usuario.types';
+import { Etiqueta, type TonoEtiqueta } from '@components/ui/Etiqueta';
 
 interface UsuarioListProps {
     usuarios: Usuario[];
@@ -15,10 +16,11 @@ interface UsuarioListProps {
 
 const POR_PAGINA = 10;
 
-const COLOR_ROL: Record<string, string> = {
-    admin: 'bg-primary text-white',
-    operador: 'bg-edit text-white',
-    auditor: 'bg-gray-500 text-white',
+// El administrador se distingue con el granate de la marca; los demás roles, en neutro
+const TONO_ROL: Record<string, TonoEtiqueta> = {
+    admin: 'granate',
+    operador: 'neutro',
+    auditor: 'neutro',
 };
 
 export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, onToggleActive }) => {
@@ -35,9 +37,9 @@ export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, 
             label: 'Nombre',
             render: (u: Usuario) => (
                 <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-900">{[u.nombre, u.apellido].filter(Boolean).join(' ')}</span>
+                    <span className={`font-medium ${u.activo ? 'text-zinc-900' : 'text-zinc-500'}`}>{[u.nombre, u.apellido].filter(Boolean).join(' ')}</span>
                     {u.id_usuario === idSesion && (
-                        <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent/30 text-primary">Usted</span>
+                        <span className="text-xs text-zinc-500">(tú)</span>
                     )}
                 </div>
             )
@@ -45,31 +47,24 @@ export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, 
         {
             key: 'email',
             label: 'Correo',
-            render: (u: Usuario) => <span className="text-gray-700">{u.email}</span>
+            render: (u: Usuario) => <span className="text-zinc-600">{u.email}</span>
         },
         {
             key: 'rol',
             label: 'Rol',
-            align: 'center' as const,
             render: (u: Usuario) => (
-                <span
-                    className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${COLOR_ROL[u.rol ?? ''] ?? 'bg-gray-200 text-gray-700'}`}
-                    title={u.rol_descripcion ?? undefined}
-                >
-                    {etiquetaRol(u.rol)}
+                <span title={u.rol_descripcion ?? undefined}>
+                    <Etiqueta tono={TONO_ROL[u.rol ?? ''] ?? 'neutro'}>{etiquetaRol(u.rol)}</Etiqueta>
                 </span>
             )
         },
         {
             key: 'activo',
             label: 'Estado',
-            align: 'center' as const,
             render: (u: Usuario) => (
-                u.activo ? (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">Activo</span>
-                ) : (
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-300">Inactivo</span>
-                )
+                u.activo
+                    ? <Etiqueta tono="exito" punto>Activo</Etiqueta>
+                    : <Etiqueta punto>Inactivo</Etiqueta>
             )
         }
     ];
@@ -77,7 +72,7 @@ export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, 
     return (
         <div>
             <DataTable<Usuario>
-                title={`Usuarios (${usuarios.length})`}
+                title="Usuarios"
                 columns={columns}
                 data={usuarios.slice(indiceInicio, indiceFin)}
                 rowsPerPage={POR_PAGINA}
@@ -89,29 +84,32 @@ export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, 
                     if (!u.activo) {
                         return (
                             <button
+                                type="button"
                                 onClick={(e) => { e.stopPropagation(); onToggleActive(u); }}
-                                className="cursor-pointer p-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors"
+                                className="pf-boton-icono hover:!bg-emerald-50 hover:!text-emerald-700"
                                 title="Activar"
                                 aria-label={`Activar ${u.email}`}
                             >
-                                <CheckCircle size={18} />
+                                <CheckCircle aria-hidden="true" size={16} />
                             </button>
                         );
                     }
                     return (
                         <button
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); if (!esUsted) onToggleActive(u); }}
                             disabled={esUsted}
-                            className="cursor-pointer p-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-100"
-                            title={esUsted ? 'No puede desactivar su propia cuenta' : 'Desactivar'}
+                            className="pf-boton-icono hover:!bg-red-50 hover:!text-red-600 disabled:hover:!bg-transparent disabled:hover:!text-zinc-500"
+                            title={esUsted ? 'No puedes desactivar tu propia cuenta' : 'Desactivar'}
                             aria-label={`Desactivar ${u.email}`}
                         >
-                            <Power size={18} />
+                            <Power aria-hidden="true" size={16} />
                         </button>
                     );
                 }}
             />
             {usuarios.length > POR_PAGINA && (
+                <div className="mt-3">
                 <Paginacion
                     paginaActual={paginaActual}
                     totalPaginas={totalPaginas}
@@ -121,6 +119,7 @@ export const UsuarioList: FC<UsuarioListProps> = ({ usuarios, idSesion, onEdit, 
                     onCambiarPagina={setPagina}
                     nombreEntidad="usuarios"
                 />
+                </div>
             )}
         </div>
     );

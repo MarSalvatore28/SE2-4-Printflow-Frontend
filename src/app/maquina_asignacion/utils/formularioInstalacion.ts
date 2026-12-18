@@ -22,7 +22,7 @@ const erroresMultiple = (maquinas: MaquinaConIP[]): ErroresFormulario => {
     // Dos máquinas de la misma tanda no pueden llevar la misma IP (la API rechazaría la segunda)
     const ipsUsadas = new Map<string, string>();
     maquinas.forEach((item, index) => {
-        if (!item.area_id) errores[`area_${index}`] = `Seleccione un área para la máquina ${item.maquina.serie}`;
+        if (!item.area_id) errores[`area_${index}`] = `Elige un área para la máquina ${item.maquina.serie}`;
         if (vacio(item.ip_address)) {
             errores[`ip_${index}`] = `La máquina ${item.maquina.serie} requiere una dirección IP`;
         } else if (!esIPv4(item.ip_address.trim())) {

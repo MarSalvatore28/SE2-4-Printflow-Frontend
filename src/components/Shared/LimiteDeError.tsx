@@ -30,9 +30,9 @@ export class LimiteDeError extends Component<Props, Estado> {
     render() {
         if (!this.state.error) return this.props.children;
         return (
-            <div role="alert" className="max-w-xl mx-auto mt-12 rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-                <h2 className="text-lg font-semibold text-red-800 mb-2">No se pudo mostrar esta pantalla</h2>
-                <p className="text-sm text-red-700 mb-6">
+            <div role="alert" className="pf-tarjeta max-w-lg mx-auto mt-12 p-8 text-center">
+                <h2 className="text-base font-semibold text-zinc-900 mb-1.5">No se pudo mostrar esta pantalla</h2>
+                <p className="text-sm text-zinc-600 mb-6">
                     Ocurrió un error inesperado. Puedes intentarlo de nuevo o volver al inicio; si se repite,
                     avisa al administrador con lo que estabas haciendo.
                 </p>
@@ -40,13 +40,13 @@ export class LimiteDeError extends Component<Props, Estado> {
                     <button
                         type="button"
                         onClick={this.reintentar}
-                        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+                        className="pf-boton-primario"
                     >
                         Reintentar
                     </button>
                     <a
                         href="/"
-                        className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                        className="pf-boton-secundario"
                     >
                         Volver al inicio
                     </a>

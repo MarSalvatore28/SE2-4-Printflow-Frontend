@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
-import { Plus, RefreshCw, Info } from 'lucide-react';
+import { Plus, RefreshCw, Info, Loader2, RotateCcw } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { Tarjeta } from '@components/ui/Tarjeta';
 import ModalConfirmacion from '@components/Shared/ModalConfirmacion';
 import ReemplazoForm from '@app/Maquinas/components/ReemplazoForm';
 import ReemplazoList from '@app/Maquinas/components/ReemplazoList';
@@ -144,14 +146,15 @@ export const ReemplazosSeccion: FC<ReemplazosSeccionProps> = ({ puedeRegistrar, 
     const renderLista = () => {
         if (cargando) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando reemplazos…
                 </div>
             );
         }
         if (errorCarga) {
             return (
-                <div role="alert" className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100">{errorCarga}</div>
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{errorCarga}</div>
             );
         }
         return (
@@ -164,38 +167,35 @@ export const ReemplazosSeccion: FC<ReemplazosSeccionProps> = ({ puedeRegistrar, 
     };
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h2 className="text-xl font-bold text-gray-800">Reemplazos de máquinas</h2>
-                    <p className="text-sm text-gray-500 mt-1">
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-zinc-900">Reemplazos de máquinas</h2>
+                    <p className="mt-0.5 text-sm text-zinc-500 max-w-2xl">
                         Cuando una impresora se daña y se cambia por otra, el consolidado del período suma el consumo de las dos.
                     </p>
                 </div>
                 {puedeRegistrar && !formAbierto && (
-                    <button type="button" onClick={abrirFormulario} disabled={preparando}
-                        className="inline-flex items-center gap-2 px-5 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors text-sm font-medium disabled:opacity-50">
-                        <Plus className="w-4 h-4" /> {preparando ? 'Cargando...' : 'Registrar reemplazo'}
-                    </button>
+                    <Boton variante="primario" onClick={abrirFormulario} cargando={preparando}
+                        icono={<Plus aria-hidden="true" className="h-4 w-4" />}>
+                        {preparando ? 'Cargando…' : 'Registrar reemplazo'}
+                    </Boton>
                 )}
             </div>
 
             {!puedeRegistrar && (
-                <div role="note" className="flex items-start gap-2 p-3 bg-gray-50 text-gray-700 rounded-lg border border-gray-200 text-sm">
-                    <Info className="w-4 h-4 mt-0.5 shrink-0 text-gray-500" />
-                    Solo un administrador puede registrar o anular reemplazos. Aquí puede consultar los registrados.
+                <div role="note" className="flex items-start gap-2.5 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-[13px] text-zinc-600">
+                    <Info aria-hidden="true" className="w-4 h-4 mt-0.5 shrink-0 text-zinc-400" />
+                    Solo un administrador puede registrar o anular reemplazos. Aquí puedes consultar los registrados.
                 </div>
             )}
 
             {formAbierto && (
-                <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8">
-                    <div className="mb-6">
-                        <h3 className="text-lg font-bold text-gray-800">Nuevo reemplazo</h3>
-                        <p className="text-sm text-gray-500 mt-1">
-                            Se retira la asignación de la saliente (fecha de retiro = fecha del daño) y la entrante queda asignada en la misma área, contrato e IP.
-                        </p>
-                    </div>
-                    <hr className="border-gray-200 mb-8" />
+                <Tarjeta
+                    titulo="Nuevo reemplazo"
+                    descripcion="Se retira la asignación de la saliente (fecha de retiro = fecha del daño) y la entrante queda asignada en la misma área, contrato e IP."
+                    className="max-w-5xl"
+                >
                     <ReemplazoForm
                         key={formKey}
                         maquinas={maquinas}
@@ -205,37 +205,38 @@ export const ReemplazosSeccion: FC<ReemplazosSeccionProps> = ({ puedeRegistrar, 
                         onSave={guardar}
                         onCancel={() => { setFormAbierto(false); setErrorForm(null); }}
                     />
-                </div>
+                </Tarjeta>
             )}
 
-            <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end">
                 <div className="w-full md:w-48">
-                    <label htmlFor="filtro-reemplazo-periodo" className="block text-sm font-medium text-gray-700 mb-2">Período</label>
+                    <label htmlFor="filtro-reemplazo-periodo" className="pf-label">Período</label>
                     <input id="filtro-reemplazo-periodo" type="month" value={filtroPeriodo} onChange={(e) => setFiltroPeriodo(e.target.value)}
-                        className="w-full rounded-md border border-gray-300 px-3 py-2 h-[42px] bg-white" />
+                        className="pf-input tabular-nums" />
                 </div>
                 <div className="w-full md:w-64">
-                    <label htmlFor="filtro-reemplazo-cliente" className="block text-sm font-medium text-gray-700 mb-2">Cliente</label>
+                    <label htmlFor="filtro-reemplazo-cliente" className="pf-label">Cliente</label>
                     <select id="filtro-reemplazo-cliente" value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)}
-                        className="w-full rounded-md border border-gray-300 px-3 py-2 h-[42px] bg-white">
+                        className="pf-select">
                         <option value="">Todos</option>
                         {clientes.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
                     </select>
                 </div>
                 <div className="flex-1 w-full">
-                    <label htmlFor="filtro-reemplazo-serie" className="block text-sm font-medium text-gray-700 mb-2">Serie (saliente o entrante)</label>
+                    <label htmlFor="filtro-reemplazo-serie" className="pf-label">Serie (saliente o entrante)</label>
                     <input id="filtro-reemplazo-serie" type="text" value={filtroSerie} onChange={(e) => setFiltroSerie(e.target.value)}
-                        placeholder="Ej: SIMB0002" className="w-full rounded-md border border-gray-300 px-3 py-2 h-[42px] bg-white font-mono" />
+                        placeholder="Ej.: SIMB0002" className="pf-input font-mono" />
                 </div>
                 {hayFiltros && (
                     <button type="button" onClick={() => { setFiltroPeriodo(''); setFiltroCliente(''); setFiltroSerie(''); }}
-                        className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]">
+                        className="pf-boton-fantasma">
+                        <RotateCcw aria-hidden="true" className="h-4 w-4" />
                         Quitar filtros
                     </button>
                 )}
                 <button type="button" onClick={cargarReemplazos} title="Actualizar"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium h-[42px]">
-                    <RefreshCw className="w-4 h-4" /> Actualizar
+                    className="pf-boton-secundario">
+                    <RefreshCw aria-hidden="true" className="h-4 w-4 text-zinc-500" /> Actualizar
                 </button>
             </div>
 

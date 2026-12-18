@@ -20,55 +20,64 @@ export const AreaDetailsFields: React.FC<AreaDetailsFieldsProps> = ({
     const nombreCliente = formData.cliente_nombre
         || allClients.find((c) => c.id_cliente === formData.cliente_id)?.nombre
         || '';
+    // El aviso de nombre vacío aparece solo después de que la persona pasó por el campo
+    const [nombreTocado, setNombreTocado] = React.useState(false);
+    const nombre = formData?.nombre || '';
+    const mostrarErrorNombre = nombreTocado && !nombre.trim();
+
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-            <div className="md:col-span-2 bg-accent/10 p-4 rounded-lg border border-accent/30 mb-2">
-                <label htmlFor="area-cliente" className="input-label !text-primary flex items-center gap-2 mb-2">
-                    Vincular a cliente
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
+            <div className="md:col-span-2">
+                <label htmlFor="area-cliente" className="pf-label">
+                    Cliente <span className="text-granate-700" aria-hidden="true">*</span>
                 </label>
-                <div className="flex flex-col gap-2">
-                    <BusquedaInteligenteClientes
-                        inputId="area-cliente"
-                        defaultValue={nombreCliente}
-                        onSeleccionar={onSelectCliente}
-                        placeholder="Escribe para buscar y vincular un cliente..."
-                        itemsCompletos={allClients}
-                        onInputChange={() => {
-                        }}
-                    />
-                 
-                </div>
+                <BusquedaInteligenteClientes
+                    inputId="area-cliente"
+                    defaultValue={nombreCliente}
+                    onSeleccionar={onSelectCliente}
+                    placeholder="Busca el cliente al que pertenece el área…"
+                    itemsCompletos={allClients}
+                    onInputChange={() => {
+                    }}
+                />
+                <p className="pf-ayuda">Cada área pertenece a un solo cliente.</p>
             </div>
 
-            <div className="input-container md:col-span-1">
-                <label htmlFor="area-nombre" className="input-label">Nombre del área *</label>
-                <div className="input-wrapper">
-                    <input
-                        id="area-nombre"
-                        type="text"
-                        name="nombre"
-                        className="input-field w-[65%] rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                        placeholder="Ej: Gerencia, Producción, etc."
-                        value={formData?.nombre || ''}
-                        onChange={onChange}
-                        required
-                    />
-                </div>
+            <div>
+                <label htmlFor="area-nombre" className="pf-label">
+                    Nombre del área <span className="text-granate-700" aria-hidden="true">*</span>
+                </label>
+                <input
+                    id="area-nombre"
+                    type="text"
+                    name="nombre"
+                    className={`pf-input ${mostrarErrorNombre ? '!border-red-400 focus:!ring-red-500/15' : ''}`}
+                    placeholder="Ej.: Gerencia, Producción"
+                    value={nombre}
+                    onChange={onChange}
+                    onBlur={() => setNombreTocado(true)}
+                    required
+                    aria-invalid={mostrarErrorNombre || undefined}
+                    aria-describedby={mostrarErrorNombre ? 'area-nombre-error' : undefined}
+                />
+                {mostrarErrorNombre && (
+                    <p id="area-nombre-error" className="pf-error">Escribe el nombre del área.</p>
+                )}
             </div>
 
-            <div className="input-container">
-                <label htmlFor="area-descripcion" className="input-label">Descripción</label>
-                <div className="input-wrapper">
-                    <textarea
-                        id="area-descripcion"
-                        name="descripcion"
-                        rows={2}
-                        className="input-field w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                        placeholder="Descripción opcional del área..."
-                        value={formData?.descripcion || ''}
-                        onChange={onChange}
-                    />
-                </div>
+            <div>
+                <label htmlFor="area-descripcion" className="pf-label">
+                    Descripción <span className="font-normal text-zinc-400">(opcional)</span>
+                </label>
+                <textarea
+                    id="area-descripcion"
+                    name="descripcion"
+                    rows={2}
+                    className="pf-input resize-y"
+                    placeholder="Para qué se usa o dónde está"
+                    value={formData?.descripcion || ''}
+                    onChange={onChange}
+                />
             </div>
         </div>
     );

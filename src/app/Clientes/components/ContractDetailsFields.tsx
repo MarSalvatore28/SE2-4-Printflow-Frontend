@@ -2,11 +2,6 @@ import React from 'react';
 import { type ClienteFormData, type ClienteParaTabla } from '@models/Cliente/cliente.types';
 import { BuscadorInteligente } from '@components/Shared/BuscadorInteligente';
 import { OPCIONES_FACTURACION, normalizarDecimal } from '@app/Clientes/utils/formularioCliente';
-import HomeRepairServiceIcon from '@mui/icons-material/HomeRepairService';
-import CandlestickChartIcon from '@mui/icons-material/CandlestickChart';
-import SupervisorAccountIcon from '@mui/icons-material/SupervisorAccount';
-import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
-import WarningIcon from '@mui/icons-material/Warning';
 
 interface ContractDetailsFieldsProps {
     formData: ClienteFormData;
@@ -14,9 +9,27 @@ interface ContractDetailsFieldsProps {
     clients?: ClienteParaTabla[];
 }
 
-export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ formData, onChange, clients = [] }) => {
+// Un bloque del formulario: título corto, una línea que explica y sus campos.
+// Los bloques se separan con una línea fina, sin cajas ni íconos de colores.
+const Seccion = ({ titulo, descripcion, children, primera = false }: { titulo: string; descripcion?: string; children: React.ReactNode; primera?: boolean }) => (
+    <section className={primera ? '' : 'border-t border-zinc-200 pt-6'}>
+        <div className="mb-4">
+            <h3 className="text-sm font-semibold text-zinc-900">{titulo}</h3>
+            {descripcion && <p className="mt-0.5 text-xs text-zinc-500">{descripcion}</p>}
+        </div>
+        {children}
+    </section>
+);
 
-    const standardInputClass = "w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed";
+// Campo de dinero con el signo «$» dentro, alineado a la derecha como en un libro contable
+const CampoDinero = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div className="relative">
+        <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-zinc-400">$</span>
+        <input {...props} className="pf-input pl-7 text-right tabular-nums" />
+    </div>
+);
+
+export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ formData, onChange, clients = [] }) => {
 
     // Nombre del cliente elegido: sale del formulario, sin un estado aparte
     const searchTerm = formData.cliente_id
@@ -62,86 +75,79 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
         }
     };
 
+    const numerico = {
+        type: 'text',
+        inputMode: 'decimal' as const,
+        onChange: handleNumericChange,
+        onKeyDown: preventNegativeKey,
+    };
+
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
 
-            <div>
-                <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <SupervisorAccountIcon className="text-primary" fontSize="small" />
-                    Asignar cliente
-                </h3>
-                <div>
-                    <label htmlFor="contrato-cliente" className="input-label mb-1 block text-sm font-medium text-gray-700">Buscar cliente existente (nombre o RUC)</label>
-                    <BuscadorInteligente<ClienteParaTabla>
-                        inputId="contrato-cliente"
-                        key={formData.cliente_id ? `cliente-${formData.cliente_id}` : 'sin-cliente'}
-                        placeholder="Escriba para buscar..."
-                        buscarFn={buscarClientes}
-                        onSeleccionar={handleClientSelect}
-                        renderItem={(client) => (
-                            <div className="flex flex-col">
-                                <span className="font-bold text-gray-800">{client.nombre}</span>
-                                <span className="text-gray-500 text-xs">RUC: {client.ruc}</span>
-                            </div>
-                        )}
-                        getItemKey={(client) => client.id_cliente}
-                        getItemLabel={(client) => client.nombre}
-                        initialValue={searchTerm}
-                        itemsCompletos={clients}
-                        minCaracteres={1}
-                    />
-                </div>
-            </div>
+            <Seccion titulo="Cliente" descripcion="El cliente al que se le asigna este contrato." primera>
+                <label htmlFor="contrato-cliente" className="pf-label">
+                    Cliente <span className="text-granate-700" aria-hidden="true">*</span>
+                </label>
+                <BuscadorInteligente<ClienteParaTabla>
+                    inputId="contrato-cliente"
+                    key={formData.cliente_id ? `cliente-${formData.cliente_id}` : 'sin-cliente'}
+                    placeholder="Busca por nombre o RUC…"
+                    buscarFn={buscarClientes}
+                    onSeleccionar={handleClientSelect}
+                    renderItem={(client) => (
+                        <div className="flex flex-col">
+                            <span className="text-sm font-medium text-zinc-900">{client.nombre}</span>
+                            <span className="text-xs text-zinc-500 tabular-nums">RUC {client.ruc}</span>
+                        </div>
+                    )}
+                    getItemKey={(client) => client.id_cliente}
+                    getItemLabel={(client) => client.nombre}
+                    initialValue={searchTerm}
+                    itemsCompletos={clients}
+                    minCaracteres={1}
+                />
+            </Seccion>
 
-            <hr className="border-gray-200" />
-
-            <div>
-                <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <svg aria-hidden="true" className="w-5 h-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
-                    </svg>
-                    Vigencia del contrato
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="input-container">
-                        <label htmlFor="contrato-fecha-inicio" className="input-label block text-sm font-medium text-gray-700 mb-1">Fecha de inicio</label>
+            <Seccion titulo="Vigencia" descripcion="Desde cuándo rige el contrato. Si no tiene fecha de fin, queda abierto.">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
+                    <div>
+                        <label htmlFor="contrato-fecha-inicio" className="pf-label">
+                            Fecha de inicio <span className="text-granate-700" aria-hidden="true">*</span>
+                        </label>
                         <input
                             id="contrato-fecha-inicio"
                             type="date"
                             name="fecha_inicio"
-                            className={standardInputClass}
+                            className="pf-input tabular-nums"
                             value={formData.fecha_inicio || ''}
                             onChange={onChange}
                         />
                     </div>
-                    <div className="input-container">
-                        <label htmlFor="contrato-fecha-fin" className="input-label block text-sm font-medium text-gray-700 mb-1">Fecha de fin (opcional)</label>
+                    <div>
+                        <label htmlFor="contrato-fecha-fin" className="pf-label">
+                            Fecha de fin <span className="font-normal text-zinc-400">(opcional)</span>
+                        </label>
                         <input
                             id="contrato-fecha-fin"
                             type="date"
                             name="fecha_fin"
-                            className={standardInputClass}
+                            className="pf-input tabular-nums"
                             value={formData.fecha_fin || ''}
                             onChange={onChange}
                         />
                     </div>
                 </div>
-            </div>
+            </Seccion>
 
-            <hr className="border-gray-200" />
-
-            <div>
-                <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <HomeRepairServiceIcon className="text-primary" fontSize="small" />
-                    Servicios y configuración
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="input-container">
-                        <label htmlFor="contrato-tiene-renta" className="input-label font-bold text-xs mb-1 block text-gray-600">¿Tiene renta de equipos?</label>
+            <Seccion titulo="Servicios" descripcion="Qué incluye el contrato y cómo se factura la impresora.">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-5 gap-y-5">
+                    <div>
+                        <label htmlFor="contrato-tiene-renta" className="pf-label">Renta de equipos</label>
                         <select
                             id="contrato-tiene-renta"
                             name="tiene_renta"
-                            className={standardInputClass}
+                            className="pf-select"
                             value={formData.tiene_renta ? 'true' : 'false'}
                             onChange={(e) => onChange({ ...e, target: { ...e.target, name: 'tiene_renta', value: e.target.value === 'true' } as unknown as EventTarget & HTMLSelectElement })}
                         >
@@ -149,12 +155,12 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                             <option value="true">Sí (en renta)</option>
                         </select>
                     </div>
-                    <div className="input-container">
-                        <label htmlFor="contrato-software-control" className="input-label font-bold text-xs mb-1 block text-gray-600">¿Software de control?</label>
+                    <div>
+                        <label htmlFor="contrato-software-control" className="pf-label">Software de control</label>
                         <select
                             id="contrato-software-control"
                             name="tiene_software_control"
-                            className={standardInputClass}
+                            className="pf-select"
                             value={formData.tiene_software_control ? 'true' : 'false'}
                             onChange={(e) => onChange({ ...e, target: { ...e.target, name: 'tiene_software_control', value: e.target.value === 'true' } as unknown as EventTarget & HTMLSelectElement })}
                         >
@@ -162,12 +168,12 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                             <option value="true">Sí (instalado)</option>
                         </select>
                     </div>
-                    <div className="input-container">
-                        <label htmlFor="contrato-printer-bill" className="input-label font-bold text-xs mb-1 block text-gray-600">Facturación de impresora</label>
+                    <div>
+                        <label htmlFor="contrato-printer-bill" className="pf-label">Facturación de impresora</label>
                         <select
                             id="contrato-printer-bill"
                             name="printer_bill"
-                            className={standardInputClass}
+                            className="pf-select"
                             value={formData.printer_bill}
                             onChange={onChange}
                         >
@@ -177,138 +183,92 @@ export const ContractDetailsFields: React.FC<ContractDetailsFieldsProps> = ({ fo
                         </select>
                     </div>
                 </div>
-            </div>
+            </Seccion>
 
-            <hr className="border-gray-200" />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <h4 className="text-sm font-bold text-gray-700 uppercase flex items-center gap-2 tracking-wide">
-                        <CandlestickChartIcon className="text-primary" fontSize="small" />
-                        Cantidades incluidas
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="group">
-                            <label htmlFor="contrato-bn-incluidas" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión B/N</label>
-                            <input
-                                id="contrato-bn-incluidas"
-                                type="text"
-                                name="impresiones_bn_incluidas"
-                                className={standardInputClass}
-                                placeholder="0"
-                                value={formData.impresiones_bn_incluidas ?? ''}
-                                inputMode="decimal"
-                                onChange={handleNumericChange}
-                                onKeyDown={preventNegativeKey}
-                            />
-                        </div>
-                        <div className="group">
-                            <label htmlFor="contrato-color-incluidas" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión color</label>
-                            <input
-                                id="contrato-color-incluidas"
-                                type="text"
-                                name="impresiones_color_incluidas"
-                                className={standardInputClass}
-                                placeholder="0"
-                                value={formData.impresiones_color_incluidas ?? ''}
-                                inputMode="decimal"
-                                onChange={handleNumericChange}
-                                onKeyDown={preventNegativeKey}
-                            />
-                        </div>
-                    </div>
+            <Seccion titulo="Tarifas" descripcion="Copias incluidas al mes, su costo y lo que se cobra por cada copia de más.">
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[480px] text-sm">
+                        <thead>
+                            <tr className="text-left">
+                                <th scope="col" className="w-1/4 pb-2 pr-4 text-xs font-medium text-zinc-500"><span className="sr-only">Tipo de impresión</span></th>
+                                <th scope="col" className="pb-2 pr-4 text-xs font-medium text-zinc-500">Cantidades incluidas</th>
+                                <th scope="col" className="pb-2 pr-4 text-xs font-medium text-zinc-500">Costo por copia</th>
+                                <th scope="col" className="pb-2 text-xs font-medium text-zinc-500">Costo por excedente</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row" className="py-1.5 pr-4 text-left text-[13px] font-medium text-zinc-700">Impresión B/N</th>
+                                <td className="py-1.5 pr-4">
+                                    <label htmlFor="contrato-bn-incluidas" className="sr-only">Cantidades incluidas, impresión B/N</label>
+                                    <input
+                                        id="contrato-bn-incluidas"
+                                        name="impresiones_bn_incluidas"
+                                        className="pf-input text-right tabular-nums"
+                                        placeholder="0"
+                                        value={formData.impresiones_bn_incluidas ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                                <td className="py-1.5 pr-4">
+                                    <label htmlFor="contrato-costo-bn" className="sr-only">Costo por copia, impresión B/N</label>
+                                    <CampoDinero
+                                        id="contrato-costo-bn"
+                                        name="costo_impresion_bn"
+                                        placeholder="0.0000"
+                                        value={formData.costo_impresion_bn ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                                <td className="py-1.5">
+                                    <label htmlFor="contrato-excedente-bn" className="sr-only">Costo por excedente, impresión B/N</label>
+                                    <CampoDinero
+                                        id="contrato-excedente-bn"
+                                        name="costo_excedente_impresion_bn"
+                                        placeholder="0.0000"
+                                        value={formData.costo_excedente_impresion_bn ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row" className="py-1.5 pr-4 text-left text-[13px] font-medium text-zinc-700">Impresión color</th>
+                                <td className="py-1.5 pr-4">
+                                    <label htmlFor="contrato-color-incluidas" className="sr-only">Cantidades incluidas, impresión color</label>
+                                    <input
+                                        id="contrato-color-incluidas"
+                                        name="impresiones_color_incluidas"
+                                        className="pf-input text-right tabular-nums"
+                                        placeholder="0"
+                                        value={formData.impresiones_color_incluidas ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                                <td className="py-1.5 pr-4">
+                                    <label htmlFor="contrato-costo-color" className="sr-only">Costo por copia, impresión color</label>
+                                    <CampoDinero
+                                        id="contrato-costo-color"
+                                        name="costo_impresion_color"
+                                        placeholder="0.0000"
+                                        value={formData.costo_impresion_color ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                                <td className="py-1.5">
+                                    <label htmlFor="contrato-excedente-color" className="sr-only">Costo por excedente, impresión color</label>
+                                    <CampoDinero
+                                        id="contrato-excedente-color"
+                                        name="costo_excedente_impresion_color"
+                                        placeholder="0.0000"
+                                        value={formData.costo_excedente_impresion_color ?? ''}
+                                        {...numerico}
+                                    />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-
-                <div className="space-y-4">
-                    <h4 className="text-sm font-bold text-gray-700 uppercase flex items-center gap-2 tracking-wide">
-                        <CurrencyExchangeIcon className="text-primary" fontSize="small" />
-                        Costos por copia
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="group">
-                            <label htmlFor="contrato-costo-bn" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión B/N</label>
-                            <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">$</span>
-                                <input
-                                    id="contrato-costo-bn"
-                                    type="text"
-                                    name="costo_impresion_bn"
-                                    className={`${standardInputClass} pl-6`}
-                                    placeholder="0.0000"
-                                    value={formData.costo_impresion_bn ?? ''}
-                                    inputMode="decimal"
-                                    onChange={handleNumericChange}
-                                    onKeyDown={preventNegativeKey}
-                                />
-                            </div>
-                        </div>
-                        <div className="group">
-                            <label htmlFor="contrato-costo-color" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión color</label>
-                            <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">$</span>
-                                <input
-                                    id="contrato-costo-color"
-                                    type="text"
-                                    name="costo_impresion_color"
-                                    className={`${standardInputClass} pl-6`}
-                                    placeholder="0.0000"
-                                    value={formData.costo_impresion_color ?? ''}
-                                    inputMode="decimal"
-                                    onChange={handleNumericChange}
-                                    onKeyDown={preventNegativeKey}
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <hr className="border-gray-200" />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <h4 className="text-sm font-bold text-gray-700 uppercase flex items-center gap-2 tracking-wide">
-                        <WarningIcon className="text-primary" fontSize="small" />
-                        Costo por excedente
-                    </h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="group">
-                            <label htmlFor="contrato-excedente-bn" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión B/N</label>
-                            <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">$</span>
-                                <input
-                                    id="contrato-excedente-bn"
-                                    type="text"
-                                    name="costo_excedente_impresion_bn"
-                                    className={`${standardInputClass} pl-6`}
-                                    placeholder="0.0000"
-                                    value={formData.costo_excedente_impresion_bn ?? ''}
-                                    inputMode="decimal"
-                                    onChange={handleNumericChange}
-                                    onKeyDown={preventNegativeKey}
-                                />
-                            </div>
-                        </div>
-                        <div className="group">
-                            <label htmlFor="contrato-excedente-color" className="block text-xs font-semibold text-gray-600 mb-1.5 ml-1">Impresión color</label>
-                            <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">$</span>
-                                <input
-                                    id="contrato-excedente-color"
-                                    type="text"
-                                    name="costo_excedente_impresion_color"
-                                    className={`${standardInputClass} pl-6`}
-                                    placeholder="0.0000"
-                                    value={formData.costo_excedente_impresion_color ?? ''}
-                                    inputMode="decimal"
-                                    onChange={handleNumericChange}
-                                    onKeyDown={preventNegativeKey}
-                                />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            </Seccion>
         </div>
     );
 };

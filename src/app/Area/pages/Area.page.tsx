@@ -9,7 +9,11 @@ import AreasFormPage from './AreasForm.page';
 import { fetchAllClientes } from '@services/Clientes/clientes.service';
 import { type Client } from '../../Clientes/types';
 import { filtrarAreas } from '@app/Area/utils/filtrarAreas';
-import { clasePestana } from '@utils/pestanas';
+import { CLASE_BARRA_PESTANAS, clasePestana } from '@utils/pestanas';
+import { Loader2, Plus, RotateCcw } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
+import { Tarjeta } from '@components/ui/Tarjeta';
 
 import {
     type Area,
@@ -43,19 +47,6 @@ const TEXTOS_MODAL: Record<AccionModal, { titulo: string; mensaje: (nombre?: str
         boton: 'Activar',
     },
 };
-
-const EncabezadoFormulario = ({ editando }: { editando: boolean }) => (
-    <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-800">
-            {editando ? 'Editar área' : 'Nueva área'}
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-            {editando
-                ? 'Modifica la información del área seleccionada.'
-                : 'Ingresa los datos para registrar una nueva área y vincúlala a un cliente.'}
-        </p>
-    </div>
-);
 
 const AreaPage = () => {
     // Crear, editar y desactivar áreas: solo admin (el operador y el auditor consultan)
@@ -95,7 +86,7 @@ const AreaPage = () => {
             setAllAreas(data);
         } catch (err) {
             console.error('Error fetching areas:', err);
-            setError('Error al cargar la lista de áreas. Por favor, intente de nuevo.');
+            setError('Error al cargar la lista de áreas. Inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }
@@ -115,7 +106,7 @@ const AreaPage = () => {
 
         } catch (err) {
             console.error('Error fetching data:', err);
-            setError('Error al cargar los datos. Por favor, intente de nuevo.');
+            setError('Error al cargar los datos. Inténtalo de nuevo.');
         } finally {
             setLoading(false);
         }
@@ -318,14 +309,15 @@ const AreaPage = () => {
     const renderLista = () => {
         if (loading) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando áreas…
                 </div>
             );
         }
         if (error) {
             return (
-                <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100 italic">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {error}
                 </div>
             );
@@ -338,112 +330,121 @@ const AreaPage = () => {
         );
     };
 
+    const abrirNuevaArea = () => {
+        setEditingArea(null);
+        setFormData(INITIAL_FORM_STATE);
+        setActiveTab('agregar');
+    };
+
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de áreas</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Áreas"
+                descripcion="Los departamentos de cada cliente donde se instalan las impresoras."
+                acciones={puedeEditarCatalogos && activeTab === 'listar' ? (
+                    <Boton variante="primario" icono={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={abrirNuevaArea}>
+                        Nueva área
+                    </Boton>
+                ) : undefined}
+            />
             {!puedeEditarCatalogos && <AvisoSoloLectura acciones="crear, editar o desactivar áreas" />}
 
-            {/* Tabs - Iguales a Asignaciones */}
-            <div className="flex flex-wrap border-b border-gray-100 p-2 gap-2 md:gap-4">
+            <div className={CLASE_BARRA_PESTANAS}>
                 <button
+                    type="button"
                     onClick={() => setActiveTab('listar')}
                     className={clasePestana(activeTab === 'listar')}
                 >
-                    Listar
+                    Listado
                 </button>
                 {puedeEditarCatalogos && (
                 <button
-                    onClick={() => {
-                        setEditingArea(null);
-                        setFormData(INITIAL_FORM_STATE);
-                        setActiveTab('agregar');
-                    }}
+                    type="button"
+                    onClick={abrirNuevaArea}
                     className={clasePestana(activeTab === 'agregar')}
                 >
-                    {editingArea ? 'Editar área' : 'Agregar'}
+                    {editingArea ? 'Editar área' : 'Nueva área'}
                 </button>
                 )}
             </div>
 
-            {/* Content con p-8 idéntico a asignaciones */}
-            <div className="py-4 md:p-8 min-h-[400px]">
-                {activeTab === 'agregar' ? (
-                    // ✨ CONTENEDOR TIPO TARJETA IDÉNTICO AL DE INSTALACIONES ✨
-                    <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8">
-                        <EncabezadoFormulario editando={!!editingArea} />
-
-                        <hr className="border-gray-200 mb-8" />
-
-                        <AreasFormPage
-                            key={formKey}
-                            formData={formData}
-                            onChange={handleFormChange}
-                            onSelectCliente={handleSelectCliente}
-                            onSave={handleSave}
-                            onCancel={handleCancel}
-                            clientesDisponibles={clientsList}
-                            isSubmitting={submitting}
-                            isEditing={!!editingArea}
-                        />
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-6">
-                        {/* Filtros */}
-                        <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
-                            <div className="flex-1 w-full">
-                                <label htmlFor="buscar-area" className="block text-sm font-medium text-gray-700 mb-2">
-                                    Buscar área
-                                </label>
-                                <BusquedaInteligenteAreas
-                                    inputId="buscar-area"
-                                    onSeleccionar={(a) => {
-                                        setFilterAreaId(a.id_area);
-                                        setFilterClientId(null);
-                                        setFilterTerm('');
-                                    }}
-                                    onEnter={handleEnterSearch}
-                                    onSearchClick={handleEnterSearch}
-                                    onClear={() => {
+            {activeTab === 'agregar' ? (
+                <Tarjeta
+                    titulo={editingArea ? 'Editar área' : 'Nueva área'}
+                    descripcion={editingArea
+                        ? 'Modifica la información del área seleccionada.'
+                        : 'Ingresa los datos para registrar una nueva área y vincúlala a un cliente.'}
+                    className="max-w-4xl"
+                >
+                    <AreasFormPage
+                        key={formKey}
+                        formData={formData}
+                        onChange={handleFormChange}
+                        onSelectCliente={handleSelectCliente}
+                        onSave={handleSave}
+                        onCancel={handleCancel}
+                        clientesDisponibles={clientsList}
+                        isSubmitting={submitting}
+                        isEditing={!!editingArea}
+                    />
+                </Tarjeta>
+            ) : (
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-col md:flex-row gap-3 md:items-center">
+                        <div className="flex-1 w-full">
+                            <label htmlFor="buscar-area" className="sr-only">
+                                Buscar área
+                            </label>
+                            <BusquedaInteligenteAreas
+                                inputId="buscar-area"
+                                onSeleccionar={(a) => {
+                                    setFilterAreaId(a.id_area);
+                                    setFilterClientId(null);
+                                    setFilterTerm('');
+                                }}
+                                onEnter={handleEnterSearch}
+                                onSearchClick={handleEnterSearch}
+                                onClear={() => {
+                                    setFilterAreaId(null);
+                                    setFilterClientId(null);
+                                    setFilterTerm('');
+                                }}
+                                onInputChange={() => {
+                                    if (filterAreaId || filterClientId) {
                                         setFilterAreaId(null);
                                         setFilterClientId(null);
-                                        setFilterTerm('');
-                                    }}
-                                    onInputChange={() => {
-                                        if (filterAreaId || filterClientId) {
-                                            setFilterAreaId(null);
-                                            setFilterClientId(null);
-                                        }
-                                    }}
-                                    itemsCompletos={allAreas}
-                                />
-                            </div>
-
-                            <div className="flex items-center h-[42px] px-4 bg-white rounded-lg border border-gray-300">
-                                <input
-                                    id="showInactive"
-                                    type="checkbox"
-                                    checked={showInactive}
-                                    onChange={(e) => setShowInactive(e.target.checked)}
-                                    className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2 cursor-pointer"
-                                />
-                                <label htmlFor="showInactive" className="ml-2 text-sm font-medium text-gray-700 cursor-pointer select-none">
-                                    Mostrar inactivas
-                                </label>
-                            </div>
-
-                            <button
-                                onClick={handleRefresh}
-                                className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
-                            >
-                                Ver todos
-                            </button>
+                                    }
+                                }}
+                                itemsCompletos={allAreas}
+                            />
                         </div>
 
-                        {/* Lista */}
-                        {renderLista()}
+                        <div className="flex items-center h-9 px-3 bg-white rounded-md border border-zinc-300 shadow-sm">
+                            <input
+                                id="showInactive"
+                                type="checkbox"
+                                checked={showInactive}
+                                onChange={(e) => setShowInactive(e.target.checked)}
+                                className="h-4 w-4 rounded border-zinc-300 accent-granate-700"
+                            />
+                            <label htmlFor="showInactive" className="ml-2 text-sm text-zinc-700 cursor-pointer select-none whitespace-nowrap">
+                                Mostrar inactivas
+                            </label>
+                        </div>
+
+                        <button
+                            onClick={handleRefresh}
+                            type="button"
+                            className="pf-boton-fantasma"
+                        >
+                            <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                            Quitar filtros
+                        </button>
                     </div>
-                )}
-            </div>
+
+                    {renderLista()}
+                </div>
+            )}
 
             <ModalConfirmacion
                 isOpen={modalConfig.isOpen}

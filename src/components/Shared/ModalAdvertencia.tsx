@@ -38,16 +38,16 @@ export default function ModalAdvertencia({
             isOpen={isOpen}
             onClose={onClose}
             dialogoRef={dialogoRef}
-            icono={<AlertTriangle className="w-12 h-12" />}
-            iconoClase="bg-amber-100 text-amber-600"
+            icono={<AlertTriangle className="w-5 h-5" />}
+            iconoClase="bg-amber-50 text-amber-600 ring-1 ring-amber-100"
             titulo={title}
             mensaje={message}
-            mensajeClase="font-medium"
         >
-            <div className="flex justify-center">
+            <div className="flex justify-end">
                 <button
                     onClick={onClose}
-                    className="w-full px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-transform active:scale-95 font-bold shadow-md text-lg"
+                    type="button"
+                    className="pf-boton-primario"
                 >
                     {buttonText}
                 </button>

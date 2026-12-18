@@ -2,48 +2,153 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global Styles */
-body {
-    margin: 0;
-    font-family: 'Open Sans', 'Inter', system-ui, 'Avenir', 'Helvetica', 'Arial', sans-serif;
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        margin: 0;
+        @apply bg-zinc-50 font-sans text-zinc-900 text-sm;
+        font-feature-settings: 'cv11', 'ss01';
+    }
+
+    /* Los números de tablas e indicadores no bailan al cambiar */
+    table, .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    ::selection {
+        @apply bg-granate-100 text-granate-900;
+    }
+
+    /* Foco visible y consistente para el teclado */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid #8C0813;
+        outline-offset: 2px;
+    }
 }
 
-/* Custom Scrollbar for Sidebar */
+@layer components {
+    /* Campos de formulario */
+    .pf-label {
+        @apply block text-[13px] font-medium text-zinc-700 mb-1.5;
+    }
+
+    .pf-input,
+    .pf-select {
+        @apply block w-full h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-900 shadow-sm
+            placeholder:text-zinc-400 transition-colors
+            hover:border-zinc-400
+            focus:border-granate-700 focus:outline-none focus:ring-2 focus:ring-granate-700/15
+            disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500;
+    }
+
+    textarea.pf-input {
+        @apply h-auto py-2;
+    }
+
+    .pf-select {
+        @apply pr-8;
+    }
+
+    .pf-ayuda {
+        @apply mt-1 text-xs text-zinc-500;
+    }
+
+    .pf-error {
+        @apply mt-1 text-xs text-red-600;
+    }
+
+    /* Botones */
+    .pf-boton {
+        @apply inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-md text-sm font-medium whitespace-nowrap
+            transition-colors select-none
+            disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .pf-boton-primario {
+        @apply pf-boton bg-granate-700 text-white shadow-sm hover:bg-granate-800 active:bg-granate-900;
+    }
+
+    .pf-boton-secundario {
+        @apply pf-boton border border-zinc-300 bg-white text-zinc-800 shadow-sm hover:bg-zinc-50 active:bg-zinc-100;
+    }
+
+    .pf-boton-fantasma {
+        @apply pf-boton text-zinc-700 hover:bg-zinc-100 active:bg-zinc-200;
+    }
+
+    .pf-boton-peligro {
+        @apply pf-boton bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800;
+    }
+
+    .pf-boton-icono {
+        @apply inline-flex items-center justify-center h-8 w-8 rounded-md text-zinc-500 transition-colors
+            hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 disabled:cursor-not-allowed;
+    }
+
+    /* Superficies */
+    .pf-tarjeta {
+        @apply rounded-lg border border-zinc-200 bg-white shadow-tarjeta;
+    }
+
+    /* Tablas */
+    .pf-tabla {
+        @apply w-full text-sm text-left;
+    }
+
+    .pf-tabla thead th {
+        @apply h-10 px-4 bg-zinc-50 border-b border-zinc-200 text-xs font-medium text-zinc-500 whitespace-nowrap;
+    }
+
+    .pf-tabla tbody td {
+        @apply h-11 px-4 border-b border-zinc-100 text-zinc-700;
+    }
+
+    .pf-tabla tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .pf-tabla tbody tr {
+        @apply transition-colors hover:bg-zinc-50/70;
+    }
+}
+
+/* Barra de desplazamiento discreta */
 .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.1);
+    background: transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgb(212 212 216);
     border-radius: 3px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.5);
+    background: rgb(161 161 170);
 }
 
-/* Smooth Transitions */
 * {
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Focus Visible for Accessibility */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
-    outline: 2px solid #8C0813;
-    outline-offset: 2px;
-}
-
-/* Fade In Animation for Tab Content */
+/* Animaciones, solo si el sistema no pide reducir el movimiento */
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(4px);
     }
 
     to {
@@ -52,18 +157,10 @@ select:focus-visible {
     }
 }
 
-/* Las animaciones solo corren si el sistema no pide reducir el movimiento */
-@media (prefers-reduced-motion: no-preference) {
-    .animate-fade-in {
-        animation: fadeIn 0.3s ease;
-    }
-}
-
-/* Notification Animation */
 @keyframes fade-in-down {
     from {
         opacity: 0;
-        transform: translateY(-10px);
+        transform: translateY(-4px);
     }
 
     to {
@@ -73,25 +170,12 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .animate-fade-in-down {
-        animation: fade-in-down 0.3s ease-out;
-    }
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@media (prefers-reduced-motion: no-preference) {
+    .animate-fade-in,
     .animate-fadeIn {
-        animation: fadeIn 0.3s ease-out;
+        animation: fadeIn 0.18s ease-out;
+    }
+
+    .animate-fade-in-down {
+        animation: fade-in-down 0.18s ease-out;
     }
 }

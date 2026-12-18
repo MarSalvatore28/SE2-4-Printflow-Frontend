@@ -1,6 +1,7 @@
 import React from 'react';
 import { type ClienteFormData } from '@models/Cliente/cliente.types';
 import { errorRuc, textoPermitido } from '@app/Clientes/utils/formularioCliente';
+import { CheckCircle2 } from 'lucide-react';
 
 interface ClientDetailsFieldsProps {
     formData: ClienteFormData;
@@ -50,107 +51,85 @@ export const ClientDetailsFields: React.FC<ClientDetailsFieldsProps> = ({ formDa
         onChange(syntheticEvent as React.ChangeEvent<HTMLInputElement>);
     };
 
+    // El error del RUC se muestra cuando ya escribió los 13 dígitos o salió del campo, no mientras empieza a escribir
+    const [rucTocado, setRucTocado] = React.useState(false);
     const mensajeRuc = errorRuc(formData.ruc || '');
-    const rucValidation = { isValid: !mensajeRuc, error: mensajeRuc };
-    // Borde del RUC: rojo si es inválido, verde si es válido, gris si está vacío
-    let claseBordeRuc = 'border-gray-300 focus:ring-primary focus:border-primary';
-    if (formData.ruc) {
-        claseBordeRuc = rucValidation.isValid
-            ? 'border-green-500 focus:border-green-500 focus:ring-green-200'
-            : 'border-red-500 focus:border-red-500 focus:ring-red-200';
-    }
+    const ruc = formData.ruc || '';
+    const mostrarErrorRuc = Boolean(ruc) && Boolean(mensajeRuc) && (rucTocado || ruc.length === 13);
+    const rucValido = Boolean(ruc) && !mensajeRuc && ruc.length === 13;
+    const nombre = formData.nombre || '';
+    const razon = formData.razon_social || '';
+
+    const contador = (n: number) => (
+        <span className={`text-xs tabular-nums ${n >= 80 ? 'text-amber-600' : 'text-zinc-400'}`}>{n}/80</span>
+    );
 
     return (
-        // Quitamos los paddings extra y el título. Dejamos solo el Grid principal.
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="input-container">
-                <label htmlFor="cliente-nombre" className="input-label block text-sm font-medium text-gray-700 mb-1">
-                    Nombre comercial *<span className="text-xs text-gray-400 ml-2 font-normal">
-                        ({(formData.nombre || '').length}/80)
-                    </span>
-                </label>
-                <div className="input-wrapper">
-                    <input
-                        id="cliente-nombre"
-                        type="text"
-                        name="nombre"
-                        className="input-field w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                        placeholder="Ej: Mi Empresa S.A.C."
-                        value={formData.nombre || ''}
-                        onChange={(e) => handleTextChange(e, 80)}
-                        maxLength={80}
-                        required
-                    />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5">
+            <div>
+                <div className="flex items-baseline justify-between">
+                    <label htmlFor="cliente-nombre" className="pf-label">
+                        Nombre comercial <span className="text-granate-700" aria-hidden="true">*</span>
+                    </label>
+                    {contador(nombre.length)}
                 </div>
-                {(formData.nombre || '').length >= 80 && (
-                    <p className="text-xs text-orange-600 mt-1 flex items-center gap-1">
-                        <svg aria-hidden="true" className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                        </svg>
-                        Límite de caracteres alcanzado
-                    </p>
-                )}
+                <input
+                    id="cliente-nombre"
+                    type="text"
+                    name="nombre"
+                    className="pf-input"
+                    placeholder="Ej.: Mi Empresa S.A."
+                    value={nombre}
+                    onChange={(e) => handleTextChange(e, 80)}
+                    maxLength={80}
+                    required
+                />
             </div>
 
-            <div className="input-container">
-                <label htmlFor="cliente-ruc" className="input-label block text-sm font-medium text-gray-700 mb-1">RUC *</label>
-                <div className="input-wrapper">
+            <div>
+                <label htmlFor="cliente-ruc" className="pf-label">
+                    RUC <span className="text-granate-700" aria-hidden="true">*</span>
+                </label>
+                <div className="relative">
                     <input
                         id="cliente-ruc"
                         type="text"
+                        inputMode="numeric"
                         name="ruc"
-                        className={`input-field font-mono w-full rounded-md border px-4 py-2 focus:outline-none focus:ring-2 transition-all ${claseBordeRuc}`}
-                        placeholder="01XXXXXXXXX001"
-                        value={formData.ruc || ''}
+                        className={`pf-input tabular-nums pr-9 ${mostrarErrorRuc ? '!border-red-400 focus:!ring-red-500/15' : ''}`}
+                        placeholder="13 dígitos, termina en 001"
+                        value={ruc}
                         onChange={handleRucChange}
+                        onBlur={() => setRucTocado(true)}
                         maxLength={13}
                         required
+                        aria-invalid={mostrarErrorRuc || undefined}
+                        aria-describedby="cliente-ruc-ayuda"
                     />
+                    {rucValido && (
+                        <CheckCircle2 aria-hidden="true" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" />
+                    )}
                 </div>
-                {formData.ruc && !rucValidation.isValid && (
-                    <p className="text-xs text-red-600 mt-1 flex items-center gap-1">
-                        <svg aria-hidden="true" className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                        {rucValidation.error}
-                    </p>
-                )}
-                {formData.ruc && rucValidation.isValid && formData.ruc.length === 13 && (
-                    <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
-                        <svg aria-hidden="true" className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        RUC válido
-                    </p>
-                )}
+                <p id="cliente-ruc-ayuda" className={mostrarErrorRuc ? 'pf-error' : 'pf-ayuda'}>
+                    {mostrarErrorRuc ? mensajeRuc : rucValido ? 'RUC válido.' : `${ruc.length}/13 dígitos`}
+                </p>
             </div>
 
-            <div className="input-container md:col-span-2">
-                <label htmlFor="cliente-razon-social" className="input-label block text-sm font-medium text-gray-700 mb-1">
-                    Razón social<span className="text-xs text-gray-400 ml-2 font-normal">
-                        ({(formData.razon_social || '').length}/80)
-                    </span>
-                </label>
-                <div className="input-wrapper">
-                    <input
-                        id="cliente-razon-social"
-                        type="text"
-                        name="razon_social"
-                        className="input-field w-full rounded-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                        placeholder="Nombre legal completo"
-                        value={formData.razon_social || ''}
-                        onChange={(e) => handleTextChange(e, 80)}
-                        maxLength={80}
-                    />
+            <div className="md:col-span-2">
+                <div className="flex items-baseline justify-between">
+                    <label htmlFor="cliente-razon-social" className="pf-label">Razón social</label>
+                    {contador(razon.length)}
                 </div>
-                {(formData.razon_social || '').length >= 80 && (
-                    <p className="text-xs text-orange-600 mt-1 flex items-center gap-1">
-                        <svg aria-hidden="true" className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-                        </svg>
-                        Límite de caracteres alcanzado
-                    </p>
-                )}
+                <input
+                    id="cliente-razon-social"
+                    type="text"
+                    name="razon_social"
+                    className="pf-input"
+                    placeholder="Nombre legal completo"
+                    value={razon}
+                    onChange={(e) => handleTextChange(e, 80)}
+                    maxLength={80}
+                />
             </div>
         </div>
     );

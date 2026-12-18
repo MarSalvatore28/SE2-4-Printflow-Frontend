@@ -21,7 +21,7 @@ export const ClientesFormPage: React.FC<ClientesFormPageProps> = ({
     isEditing = false
 }) => {
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col">
             <ClientDetailsFields
                 formData={formData}
                 onChange={onChange}

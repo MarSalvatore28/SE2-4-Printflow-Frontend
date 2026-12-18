@@ -16,7 +16,7 @@ interface BusquedaInteligenteAreasProps {
 
 export const BusquedaInteligenteAreas: React.FC<BusquedaInteligenteAreasProps> = ({
     onSeleccionar,
-    placeholder = "Buscar área por nombre, descripción o cliente...",
+    placeholder = "Buscar área por nombre, descripción o cliente…",
     className = "",
     itemsCompletos = [],
     onEnter,
@@ -50,19 +50,19 @@ export const BusquedaInteligenteAreas: React.FC<BusquedaInteligenteAreasProps> =
             itemsCompletos={itemsCompletos}
             className={className}
             renderItem={(area) => (
-                <div className="flex flex-col py-1">
-                    <div className="flex items-center justify-between">
-                        <span className="font-semibold text-gray-900 text-sm">
+                <div className="flex min-w-0 flex-col">
+                    <div className="flex items-center justify-between gap-3">
+                        <span className="truncate text-sm font-medium text-zinc-900">
                             {area.nombre}
                         </span>
                         {area.cliente_nombre && (
-                            <span className="text-xs bg-primary text-white px-2 py-0.5 rounded font-medium border border-primary">
+                            <span className="flex-shrink-0 truncate text-xs text-zinc-500">
                                 {area.cliente_nombre}
                             </span>
                         )}
                     </div>
                     {area.descripcion && (
-                        <span className="text-xs text-gray-500 mt-0.5 truncate italic">
+                        <span className="mt-0.5 truncate text-xs text-zinc-500">
                             {area.descripcion}
                         </span>
                     )}

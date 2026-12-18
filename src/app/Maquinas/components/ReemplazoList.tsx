@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { ArrowRight, Undo2 } from 'lucide-react';
 import DataTable from '@components/Shared/DataTable';
+import { Etiqueta } from '@components/ui/Etiqueta';
 import type { Reemplazo } from '@models/Maquina/reemplazo.types';
 import { formatNumber, formatFechaISO } from '@utils/formatUtils';
 
@@ -13,8 +14,8 @@ interface ReemplazoListProps {
 }
 
 const contadores = (bn: number | null, color: number | null) => (
-    <span className="text-xs text-gray-500">
-        B/N <span className="font-mono text-gray-700">{formatNumber(bn)}</span> · color <span className="font-mono text-gray-700">{formatNumber(color)}</span>
+    <span className="text-xs text-zinc-500 whitespace-nowrap">
+        B/N <span className="tabular-nums text-zinc-700">{formatNumber(bn)}</span> · color <span className="tabular-nums text-zinc-700">{formatNumber(color)}</span>
     </span>
 );
 
@@ -22,15 +23,15 @@ const columns = [
     {
         key: 'periodo',
         label: 'Período',
-        render: (r: Reemplazo) => <span className="font-mono text-sm font-semibold text-gray-900 whitespace-nowrap">{r.periodo_afectado}</span>
+        render: (r: Reemplazo) => <span className="font-medium tabular-nums text-zinc-900 whitespace-nowrap">{r.periodo_afectado}</span>
     },
     {
         key: 'ubicacion',
         label: 'Cliente · Área',
         render: (r: Reemplazo) => (
-            <div className="flex flex-col">
-                <span className="font-medium text-gray-900 text-sm">{r.cliente_nombre}</span>
-                <span className="text-xs text-gray-500">{r.area_nombre}</span>
+            <div className="flex flex-col py-1.5">
+                <span className="font-medium text-zinc-900">{r.cliente_nombre}</span>
+                <span className="text-xs text-zinc-500">{r.area_nombre}</span>
             </div>
         )
     },
@@ -38,16 +39,16 @@ const columns = [
         key: 'maquinas',
         label: 'Sale → Entra',
         render: (r: Reemplazo) => (
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 py-1.5">
                 <div className="flex flex-col">
-                    <span className="font-mono text-sm font-semibold bg-red-50 text-red-800 px-2 py-0.5 rounded">{r.saliente_serie}</span>
-                    <span className="mt-1">{contadores(r.saliente_contador_final_bn, r.saliente_contador_final_color)}</span>
+                    <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-500 line-through decoration-zinc-300">{r.saliente_serie}</span>
+                    <span className="mt-0.5">{contadores(r.saliente_contador_final_bn, r.saliente_contador_final_color)}</span>
                 </div>
-                <ArrowRight className="w-4 h-4 mt-1 text-gray-400 shrink-0" />
+                <ArrowRight aria-hidden="true" className="w-3.5 h-3.5 mt-1 text-zinc-400 shrink-0" />
                 <div className="flex flex-col">
-                    <span className="font-mono text-sm font-semibold bg-green-50 text-green-800 px-2 py-0.5 rounded">{r.entrante_serie}</span>
-                    <span className="mt-1">{contadores(r.entrante_contador_inicial_bn, r.entrante_contador_inicial_color)}</span>
-                    {r.entrante_ip && <span className="text-xs text-gray-500">IP <span className="font-mono text-gray-700">{r.entrante_ip}</span></span>}
+                    <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{r.entrante_serie}</span>
+                    <span className="mt-0.5">{contadores(r.entrante_contador_inicial_bn, r.entrante_contador_inicial_color)}</span>
+                    {r.entrante_ip && <span className="text-xs text-zinc-500">IP <span className="font-mono tabular-nums text-zinc-700">{r.entrante_ip}</span></span>}
                 </div>
             </div>
         )
@@ -56,9 +57,9 @@ const columns = [
         key: 'fechas',
         label: 'Daño / Instalación',
         render: (r: Reemplazo) => (
-            <div className="flex flex-col text-sm whitespace-nowrap">
-                <span className="text-red-700">{formatFechaISO(r.fecha_danio)}</span>
-                <span className="text-green-700">{formatFechaISO(r.fecha_instalacion_entrante)}</span>
+            <div className="flex flex-col text-[13px] tabular-nums whitespace-nowrap">
+                <span className="text-zinc-700"><span className="text-xs text-zinc-400">Daño </span>{formatFechaISO(r.fecha_danio)}</span>
+                <span className="text-zinc-700"><span className="text-xs text-zinc-400">Instalación </span>{formatFechaISO(r.fecha_instalacion_entrante)}</span>
             </div>
         )
     },
@@ -66,22 +67,21 @@ const columns = [
         key: 'motivo',
         label: 'Tipo y razón',
         render: (r: Reemplazo) => (
-            <div className="flex flex-col max-w-[14rem]">
-                <span className="text-sm font-medium text-gray-900">{r.tipo_cambio}</span>
-                <span className="text-xs text-gray-500 truncate" title={r.razon_cambio}>{r.razon_cambio}</span>
+            <div className="flex flex-col max-w-[14rem] py-1.5">
+                <span className="font-medium text-zinc-900">{r.tipo_cambio}</span>
+                <span className="text-xs text-zinc-500 truncate" title={r.razon_cambio}>{r.razon_cambio}</span>
             </div>
         )
     },
     {
         key: 'estado',
         label: 'Consolidado',
-        align: 'center' as const,
         render: (r: Reemplazo) => (
             r.periodo_aprobado ? (
-                <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">Aprobado</span>
+                <Etiqueta tono="exito" punto>Aprobado</Etiqueta>
             ) : (
-                <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200" title="Se enlaza al aprobar el lote del período">
-                    Pendiente
+                <span title="Se enlaza al aprobar el lote del período">
+                    <Etiqueta tono="aviso" punto>Pendiente</Etiqueta>
                 </span>
             )
         )
@@ -90,7 +90,7 @@ const columns = [
 
 export const ReemplazoList: FC<ReemplazoListProps> = ({ reemplazos, onAnular, anulandoId = null }) => (
     <DataTable<Reemplazo>
-        title={`Reemplazos registrados (${reemplazos.length})`}
+        title="Reemplazos registrados"
         columns={columns}
         data={reemplazos}
         getItemId={(r) => r.id_maquina_cambio}
@@ -109,9 +109,9 @@ export const ReemplazoList: FC<ReemplazoListProps> = ({ reemplazos, onAnular, an
                         ? `El período ${r.periodo_afectado} ya está aprobado: el reemplazo no se puede anular`
                         : `Anular el reemplazo de ${r.saliente_serie} por ${r.entrante_serie}`}
                     aria-label={`Anular el reemplazo de ${r.saliente_serie} por ${r.entrante_serie}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-red-50"
+                    className="pf-boton-fantasma !h-8 !px-2.5 text-[13px] hover:!bg-red-50 hover:!text-red-700 disabled:hover:!bg-transparent disabled:hover:!text-zinc-700"
                 >
-                    <Undo2 className="w-4 h-4" /> {enCurso ? 'Anulando...' : 'Anular'}
+                    <Undo2 aria-hidden="true" className="w-3.5 h-3.5" /> {enCurso ? 'Anulando…' : 'Anular'}
                 </button>
             );
         } : undefined}

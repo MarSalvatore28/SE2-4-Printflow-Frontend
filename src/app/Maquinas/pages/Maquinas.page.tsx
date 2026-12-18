@@ -26,31 +26,35 @@ import type {
     FormatoImpresion
 } from '@models/Maquina/maquina.types';
 import { detalleMaquina, filtrarMaquinas, textosCambioEstado } from '@app/Maquinas/utils/maquinas';
-import { clasePestana } from '@utils/pestanas';
+import { CLASE_BARRA_PESTANAS, clasePestana } from '@utils/pestanas';
+import { Loader2, Plus, RotateCcw, X } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
+import { Tarjeta } from '@components/ui/Tarjeta';
 
 type Tab = 'listar' | 'formulario' | 'reemplazos';
 
 const mensajeDe = (err: unknown, porDefecto: string) =>
     err instanceof Error && err.message ? err.message : porDefecto;
 
-const EncabezadoFormulario = ({ editando }: { editando: Maquina | null }) => (
-    <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-800">
-            {editando ? `Editar máquina ${editando.serie}` : 'Nueva máquina'}
-        </h2>
-        <p className="text-sm text-gray-500 mt-1">
-            {editando
-                ? 'Modifica la serie, el modelo o el tipo de impresión.'
-                : 'La serie se guarda en mayúsculas y sin espacios. Si el modelo no existe, puedes crearlo aquí.'}
-        </p>
+// Título y descripción de la tarjeta del formulario
+const textosFormulario = (editando: Maquina | null) => ({
+    titulo: editando ? `Editar máquina ${editando.serie}` : 'Nueva máquina',
+    descripcion: editando
+        ? 'Modifica la serie, el modelo o el tipo de impresión.'
+        : 'La serie se guarda en mayúsculas y sin espacios. Si el modelo no existe, puedes crearlo aquí.',
+});
+
+const ItemBuscador = ({ maquina }: { maquina: Maquina }) => (
+    <div className="flex flex-col py-0.5">
+        <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{maquina.serie}</span>
+        <span className="text-xs text-zinc-500">{detalleMaquina(maquina)}</span>
     </div>
 );
 
-const ItemBuscador = ({ maquina }: { maquina: Maquina }) => (
-    <div className="flex flex-col py-1">
-        <span className="font-semibold text-gray-900 text-sm font-mono">{maquina.serie}</span>
-        <span className="text-xs text-gray-500">{detalleMaquina(maquina)}</span>
-    </div>
+// Un número del resumen de la lista («12 activas»)
+const Total = ({ valor, texto }: { valor: number; texto: string }) => (
+    <span><span className="font-medium tabular-nums text-zinc-900">{valor}</span> {texto}</span>
 );
 
 const MaquinasPage = () => {
@@ -98,7 +102,7 @@ const MaquinasPage = () => {
                 setTipos(listaTipos);
                 setFormatos(listaFormatos);
             } catch (err) {
-                if (!cancelado) setErrorCarga(mensajeDe(err, 'Error al cargar las máquinas. Intente de nuevo.'));
+                if (!cancelado) setErrorCarga(mensajeDe(err, 'Error al cargar las máquinas. Intenta de nuevo.'));
             } finally {
                 if (!cancelado) setLoading(false);
             }
@@ -112,7 +116,7 @@ const MaquinasPage = () => {
             setMaquinas(await fetchAllMaquinas());
             setErrorCarga(null);
         } catch (err) {
-            setErrorCarga(mensajeDe(err, 'Error al cargar las máquinas. Intente de nuevo.'));
+            setErrorCarga(mensajeDe(err, 'Error al cargar las máquinas. Intenta de nuevo.'));
         } finally {
             setLoading(false);
         }
@@ -223,14 +227,15 @@ const MaquinasPage = () => {
     const renderLista = () => {
         if (loading) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+                <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando máquinas…
                 </div>
             );
         }
         if (errorCarga) {
             return (
-                <div role="alert" className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {errorCarga}
                 </div>
             );
@@ -253,11 +258,7 @@ const MaquinasPage = () => {
         }
         if (activeTab === 'formulario') {
             return (
-                <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8">
-                    <EncabezadoFormulario editando={editando} />
-
-                    <hr className="border-gray-200 mb-8" />
-
+                <Tarjeta titulo={textosFormulario(editando).titulo} descripcion={textosFormulario(editando).descripcion} className="max-w-4xl">
                     <MaquinaForm
                         key={formKey}
                         maquina={editando}
@@ -270,20 +271,20 @@ const MaquinasPage = () => {
                         onCancel={cancelarFormulario}
                         onCrearModelo={crearNuevoModelo}
                     />
-                </div>
+                </Tarjeta>
             );
         }
         return (
-            <div className="flex flex-col gap-6">
-                <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3 md:flex-row md:items-end">
                     <div className="flex-1 w-full">
-                        <label htmlFor="buscar-maquina" className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="buscar-maquina" className="pf-label">
                             Buscar máquina (serie, modelo o IP)
                         </label>
                         <BuscadorInteligente<Maquina>
                             inputId="buscar-maquina"
                             key={buscadorKey}
-                            placeholder="Ej: SIMA0001, Ricoh, 10.20.1.11..."
+                            placeholder="Ej.: SIMA0001, Ricoh, 10.20.1.11"
                             buscarFn={searchMaquinas}
                             itemsCompletos={maquinas}
                             getItemKey={(m) => m.id_maquina}
@@ -300,45 +301,49 @@ const MaquinasPage = () => {
                         />
                     </div>
 
-                    <div className="flex items-center h-[42px] px-4 bg-white rounded-lg border border-gray-300">
+                    <div className="flex items-center h-9 px-3 bg-white rounded-md border border-zinc-300 shadow-sm">
                         <input
                             id="mostrarInactivas"
                             type="checkbox"
                             checked={mostrarInactivas}
                             onChange={(e) => setMostrarInactivas(e.target.checked)}
-                            className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2 cursor-pointer"
+                            className="h-4 w-4 rounded border-zinc-300 accent-granate-700 cursor-pointer"
                         />
-                        <label htmlFor="mostrarInactivas" className="ml-2 text-sm font-medium text-gray-700 cursor-pointer select-none">
+                        <label htmlFor="mostrarInactivas" className="ml-2 text-sm text-zinc-700 cursor-pointer select-none whitespace-nowrap">
                             Mostrar inactivas
                         </label>
                     </div>
 
                     <button
+                        type="button"
                         onClick={() => { limpiarFiltros(); void recargarMaquinas(); }}
-                        className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
+                        className="pf-boton-fantasma"
                     >
-                        Ver todas
+                        <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                        Quitar filtros
                     </button>
                 </div>
 
-                <div className="flex flex-wrap gap-3 text-sm text-gray-600">
-                    <span><span className="font-semibold text-gray-900">{totales.activas}</span> activas</span>
-                    <span>·</span>
-                    <span><span className="font-semibold text-gray-900">{totales.asignadas}</span> con asignación vigente</span>
-                    <span>·</span>
-                    <span><span className="font-semibold text-gray-900">{totales.inactivas}</span> inactivas</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-zinc-500">
+                    <Total valor={totales.activas} texto="activas" />
+                    <span aria-hidden="true" className="text-zinc-300">·</span>
+                    <Total valor={totales.asignadas} texto="con asignación vigente" />
+                    <span aria-hidden="true" className="text-zinc-300">·</span>
+                    <Total valor={totales.inactivas} texto="inactivas" />
                     {(filtroId || filtroTermino) && (
                         <>
-                            <span>·</span>
-                            <button onClick={limpiarFiltros} className="text-edit hover:underline">Quitar filtro</button>
+                            <span aria-hidden="true" className="text-zinc-300">·</span>
+                            <button type="button" onClick={limpiarFiltros} className="font-medium text-granate-700 hover:text-granate-800 hover:underline underline-offset-2">Quitar filtro</button>
                         </>
                     )}
                 </div>
 
                 {aviso && (
-                    <output className="p-3 bg-green-50 text-green-800 rounded-lg border border-green-200 flex justify-between items-center">
+                    <output className="flex items-center justify-between gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
                         <span>{aviso}</span>
-                        <button onClick={() => setAviso(null)} className="text-green-700 hover:text-green-900 text-sm" aria-label="Cerrar aviso">✕</button>
+                        <button type="button" onClick={() => setAviso(null)} className="pf-boton-icono !h-7 !w-7 text-emerald-700 hover:!bg-emerald-100 hover:!text-emerald-900" aria-label="Cerrar aviso">
+                            <X aria-hidden="true" className="h-4 w-4" />
+                        </button>
                     </output>
                 )}
 
@@ -348,27 +353,33 @@ const MaquinasPage = () => {
     };
 
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de máquinas</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Máquinas"
+                descripcion="Las impresoras de DOX: su serie, modelo y tipo, dónde están asignadas y sus reemplazos."
+                acciones={puedeEditarCatalogos && activeTab === 'listar' ? (
+                    <Boton variante="primario" icono={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={abrirNueva}>
+                        Nueva máquina
+                    </Boton>
+                ) : undefined}
+            />
             {!puedeEditarCatalogos && <AvisoSoloLectura acciones="crear, editar o desactivar máquinas" />}
 
-            <div className="flex flex-wrap border-b border-gray-100 p-2 gap-2 md:gap-4">
-                <button onClick={() => setActiveTab('listar')} className={clasePestana(activeTab === 'listar')}>
-                    Listar
+            <div className={CLASE_BARRA_PESTANAS}>
+                <button type="button" onClick={() => setActiveTab('listar')} className={clasePestana(activeTab === 'listar')}>
+                    Listado
                 </button>
                 {puedeEditarCatalogos && (
-                <button onClick={abrirNueva} className={clasePestana(activeTab === 'formulario')}>
-                    {activeTab === 'formulario' && editando ? 'Editar máquina' : 'Agregar'}
+                <button type="button" onClick={abrirNueva} className={clasePestana(activeTab === 'formulario')}>
+                    {activeTab === 'formulario' && editando ? 'Editar máquina' : 'Nueva máquina'}
                 </button>
                 )}
-                <button onClick={() => setActiveTab('reemplazos')} className={clasePestana(activeTab === 'reemplazos')}>
+                <button type="button" onClick={() => setActiveTab('reemplazos')} className={clasePestana(activeTab === 'reemplazos')}>
                     Reemplazos
                 </button>
             </div>
 
-            <div className="py-4 md:p-8 min-h-[400px]">
-                {renderPestana()}
-            </div>
+            {renderPestana()}
 
             <ModalConfirmacion
                 isOpen={confirmar.abierto}

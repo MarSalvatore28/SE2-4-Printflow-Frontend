@@ -75,12 +75,12 @@ export const validarReemplazo = (
     hoy: string,
 ): ErroresReemplazo => {
     const errores: ErroresReemplazo = {
-        saliente: saliente ? undefined : 'Seleccione la máquina que sale (debe estar asignada)',
-        entrante: entrante ? undefined : 'Seleccione la máquina que entra (debe estar libre)',
+        saliente: saliente ? undefined : 'Elige la máquina que sale (debe estar asignada)',
+        entrante: entrante ? undefined : 'Elige la máquina que entra (debe estar libre)',
         fecha_danio: errorFechaDanio(valores, saliente, hoy),
         fecha_instalacion_entrante: errorFechaEntrante(valores, hoy),
         periodo_afectado: errorPeriodo(valores),
-        tipo_cambio: valores.tipo_cambio ? undefined : 'Seleccione el tipo de cambio',
+        tipo_cambio: valores.tipo_cambio ? undefined : 'Elige el tipo de cambio',
         razon_cambio: valores.razon_cambio.trim().length < 5 ? 'Describa la razón del cambio (mínimo 5 caracteres)' : undefined,
     };
     CONTADORES.forEach(c => {

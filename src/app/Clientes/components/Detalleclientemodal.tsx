@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, Printer, X } from 'lucide-react';
 import type { ClienteParaTabla, ClienteCompleto } from '@models/Cliente/cliente.types';
 import { getClienteCompleto, getContratosByCliente, getInstalacionesByCliente, getClienteById } from '@services/Clientes/clientes.service';
 import { useDialogoAccesible } from '@hooks/useDialogoAccesible';
 import { etiquetaFacturacion } from '@app/Clientes/utils/formularioCliente';
+import { Boton } from '@components/ui/Boton';
+import { Etiqueta } from '@components/ui/Etiqueta';
 
 interface DetalleClienteModalProps {
     cliente: ClienteParaTabla;
@@ -18,7 +20,7 @@ const contratoVigente = (contratos?: ContratoCliente[]) =>
     contratos?.find(c => c.activo) || contratos?.[0] || null;
 
 const formatFecha = (fechaStr?: string) => {
-    if (!fechaStr) return '-';
+    if (!fechaStr) return '—';
     const partes = fechaStr.split('T')[0].split('-');
     if (partes.length === 3) {
         return `${partes[2]}/${partes[1]}/${partes[0]}`;
@@ -26,70 +28,48 @@ const formatFecha = (fechaStr?: string) => {
     return fechaStr;
 };
 
-const COLORES_INDICADOR = {
-    indigo: { caja: 'bg-indigo-50 border border-indigo-200', texto: 'text-indigo-600' },
-    blue: { caja: 'bg-blue-50 border border-blue-200', texto: 'text-blue-600' },
-};
-
-// Cuadro «Sí / No» del resumen (software de control y renta)
-const IndicadorSiNo = ({ etiqueta, activo, color }: { etiqueta: string; activo?: boolean; color: keyof typeof COLORES_INDICADOR }) => (
-    <div className={`p-2 rounded text-center ${activo ? COLORES_INDICADOR[color].caja : 'bg-gray-50 border border-gray-200'}`}>
-        <div className="text-xs text-text truncate">{etiqueta}</div>
-        <div className={`text-sm font-bold ${activo ? COLORES_INDICADOR[color].texto : 'text-gray-400'}`}>
-            {activo ? 'Sí' : 'No'}
-        </div>
+// Un dato del resumen: rótulo a la izquierda, valor a la derecha
+const Dato = ({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) => (
+    <div className="flex items-center justify-between gap-4 py-2 text-sm">
+        <dt className="text-zinc-500">{etiqueta}</dt>
+        <dd className="text-right font-medium text-zinc-900">{children}</dd>
     </div>
 );
 
+// «Sí / No» del resumen (software de control y renta)
+const SiNo = ({ activo }: { activo?: boolean }) => (
+    <Etiqueta tono={activo ? 'exito' : 'neutro'} punto>{activo ? 'Sí' : 'No'}</Etiqueta>
+);
+
+const TituloSeccion = ({ children }: { children: React.ReactNode }) => (
+    <h4 className="mb-2 text-sm font-semibold text-zinc-900">{children}</h4>
+);
+
 const TablaContrato = ({ contrato }: { contrato: ContratoCliente }) => (
-    <div className="overflow-hidden border border-gray-200 rounded-lg shadow-sm mb-6">
-        <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-secondary">
+    <div className="pf-tarjeta mb-6 overflow-hidden">
+        <table className="pf-tabla">
+            <thead>
                 <tr>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-medium border-r border-gray-400 text-white uppercase">
-                        Concepto
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right text-xs font-medium border-r border-gray-400 text-white uppercase">
-                        B/N
-                    </th>
-                    <th scope="col" className="px-4 py-3 text-right text-xs font-medium  text-white uppercase">
-                        Color
-                    </th>
+                    <th scope="col">Concepto</th>
+                    <th scope="col" className="text-right">B/N</th>
+                    <th scope="col" className="text-right">Color</th>
                 </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200 text-sm">
+            <tbody>
                 <tr>
-                    <td className="px-4 py-3 font-medium text-gray-900 border-r border-gray-200 bg-gray-50/50">
-                        Impresiones incluidas
-                    </td>
-                    <td className="px-4 py-3 text-right border-r border-gray-200 font-mono text-gray-900">
-                        {contrato.impresiones_bn_incluidas?.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-edit">
-                        {contrato.impresiones_color_incluidas?.toLocaleString()}
-                    </td>
+                    <th scope="row" className="h-11 border-b border-zinc-100 px-4 text-left font-medium text-zinc-900">Impresiones incluidas</th>
+                    <td className="text-right tabular-nums">{contrato.impresiones_bn_incluidas?.toLocaleString() ?? '—'}</td>
+                    <td className="text-right tabular-nums">{contrato.impresiones_color_incluidas?.toLocaleString() ?? '—'}</td>
                 </tr>
                 <tr>
-                    <td className="px-4 py-3 font-medium text-gray-900 border-r border-gray-200 bg-gray-50/50">
-                        Costo por impresión
-                    </td>
-                    <td className="px-4 py-3 text-right border-r border-gray-200 font-mono text-gray-900">
-                        ${Number(contrato.costo_impresion_bn || 0).toFixed(4)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-edit">
-                        ${Number(contrato.costo_impresion_color || 0).toFixed(4)}
-                    </td>
+                    <th scope="row" className="h-11 border-b border-zinc-100 px-4 text-left font-medium text-zinc-900">Costo por impresión</th>
+                    <td className="text-right tabular-nums">${Number(contrato.costo_impresion_bn || 0).toFixed(4)}</td>
+                    <td className="text-right tabular-nums">${Number(contrato.costo_impresion_color || 0).toFixed(4)}</td>
                 </tr>
                 <tr>
-                    <td className="px-4 py-3 font-medium text-gray-900 border-r border-gray-200 bg-gray-50/50">
-                        Costo excedente
-                    </td>
-                    <td className="px-4 py-3 text-right border-r border-gray-200 font-mono text-gray-500">
-                        ${Number(contrato.costo_excedente_impresion_bn || 0).toFixed(4)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-gray-500">
-                        ${Number(contrato.costo_excedente_impresion_color || 0).toFixed(4)}
-                    </td>
+                    <th scope="row" className="h-11 px-4 text-left font-medium text-zinc-900">Costo excedente</th>
+                    <td className="text-right tabular-nums">${Number(contrato.costo_excedente_impresion_bn || 0).toFixed(4)}</td>
+                    <td className="text-right tabular-nums">${Number(contrato.costo_excedente_impresion_color || 0).toFixed(4)}</td>
                 </tr>
             </tbody>
         </table>
@@ -98,20 +78,24 @@ const TablaContrato = ({ contrato }: { contrato: ContratoCliente }) => (
 
 const ListaInstalaciones = ({ instalaciones }: { instalaciones?: InstalacionCliente[] }) => {
     if (!instalaciones || instalaciones.length === 0) {
-        return <p className="text-sm text-gray-500 italic">No hay máquinas instaladas actualmente.</p>;
+        return <p className="rounded-lg border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500">No hay máquinas instaladas actualmente.</p>;
     }
     return (
-        <>
+        <ul className="pf-tarjeta divide-y divide-zinc-100">
             {instalaciones.map((inst) => (
-                <div key={inst.id_instalacion} className="bg-gray-50 border border-gray-200 rounded-lg p-3 flex justify-between items-center">
-                    <div>
-                        <span className="font-bold text-gray-700 block">{inst.maquina_modelo} (SN: {inst.maquina_serie})</span>
-                        <span className="text-xs text-gray-500">Área: {inst.area_nombre || 'General'} | IP: {inst.ip_address || 'N/A'}</span>
+                <li key={inst.id_instalacion} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-zinc-900">
+                            {inst.maquina_modelo} <span className="font-normal text-zinc-500 tabular-nums">· SN {inst.maquina_serie}</span>
+                        </span>
+                        <span className="text-xs text-zinc-500">
+                            Área: {inst.area_nombre || 'General'} · IP: <span className="tabular-nums">{inst.ip_address || '—'}</span>
+                        </span>
                     </div>
-                    <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Activa</span>
-                </div>
+                    <Etiqueta tono="exito" punto>Activa</Etiqueta>
+                </li>
             ))}
-        </>
+        </ul>
     );
 };
 
@@ -177,115 +161,92 @@ export const DetalleClienteModal: React.FC<DetalleClienteModalProps> = ({ client
     const renderContenido = () => {
         if (loading) {
             return (
-                <div className="flex justify-center py-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-zinc-500">
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                    Cargando detalle…
                 </div>
             );
         }
         if (error) {
             return (
-                <div className="bg-red-50 p-4 rounded-lg text-red-700 text-center">
+                <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {error}
                 </div>
             );
         }
         return (
             <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
-                    <div className="space-y-3">
-                        <h4 className="text-sm font-semibold text-text uppercase tracking-wider border-b pb-1">
-                            Información general
-                        </h4>
-                        <div className="flex justify-between">
-                            <span className="text-gray-600">RUC:</span>
-                            <span className="font-mono text-sm px-2 rounded text-gray-800">
-                                {cliente.ruc || 'N/A'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-gray-600">Estado:</span>
-                            <span className={`px-2 py-1 rounded text-xs font-bold ${cliente.activo
-                                ? 'bg-green-100 text-green-800'
-                                : 'bg-red-100 text-red-800'
-
-                                }`}>
-                                {cliente.activo ? 'ACTIVO' : 'INACTIVO'}
-                            </span>
-                        </div>
-                        {contrato && (
-                            <div className="flex justify-between">
-                                <span className="text-gray-600">Contabilización:</span>
-                                <span className="font-medium text-gray-900 text-sm">
+                <div className="mb-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">
+                    <div>
+                        <TituloSeccion>Información general</TituloSeccion>
+                        <dl className="divide-y divide-zinc-100 border-y border-zinc-100">
+                            <Dato etiqueta="RUC">
+                                <span className="tabular-nums">{cliente.ruc || '—'}</span>
+                            </Dato>
+                            <Dato etiqueta="Estado">
+                                <Etiqueta tono={cliente.activo ? 'exito' : 'neutro'} punto>
+                                    {cliente.activo ? 'Activo' : 'Inactivo'}
+                                </Etiqueta>
+                            </Dato>
+                            {contrato && (
+                                <Dato etiqueta="Contabilización">
                                     {etiquetaFacturacion(contrato.printer_bill ?? contrato.facturacion_de_impresora)}
-                                </span>
-                            </div>
-                        )}
+                                </Dato>
+                            )}
+                        </dl>
                     </div>
 
-                    <div className="space-y-3">
-                        <h4 className="text-sm font-semibold text-text uppercase tracking-wider border-b pb-1">
-                            Resumen de actividad
-                        </h4>
-                        <div className="flex justify-between items-center mb-2">
-                            <span className="text-gray-600">Máquinas activas:</span>
-                            <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-bold text-edit">
-                                {fullData?.total_instalaciones || cliente.total_instalaciones || 0}
-                            </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-2">
-                            <div className={`p-2 rounded text-center bg-edit-hover/10 border border-edit`}>
-                                <div className="text-xs text-text truncate">Inicio del contrato</div>
-                                <div className="text-sm font-bold text-edit">
-                                    {contrato ? formatFecha(contrato.fecha_inicio) : '-'}
-                                </div>
-                            </div>
-                            <IndicadorSiNo etiqueta="Software" activo={Boolean(contrato?.tiene_software_control ?? contrato?.software_control)} color="indigo" />
-                            <IndicadorSiNo etiqueta="Renta" activo={Boolean(contrato?.tiene_renta ?? contrato?.renta_equipo)} color="blue" />
-                        </div>
+                    <div>
+                        <TituloSeccion>Resumen de actividad</TituloSeccion>
+                        <dl className="divide-y divide-zinc-100 border-y border-zinc-100">
+                            <Dato etiqueta="Máquinas activas">
+                                <span className="tabular-nums">{fullData?.total_instalaciones || cliente.total_instalaciones || 0}</span>
+                            </Dato>
+                            <Dato etiqueta="Inicio del contrato">
+                                <span className="tabular-nums">{contrato ? formatFecha(contrato.fecha_inicio) : '—'}</span>
+                            </Dato>
+                            <Dato etiqueta="Software de control">
+                                <SiNo activo={Boolean(contrato?.tiene_software_control ?? contrato?.software_control)} />
+                            </Dato>
+                            <Dato etiqueta="Renta de equipos">
+                                <SiNo activo={Boolean(contrato?.tiene_renta ?? contrato?.renta_equipo)} />
+                            </Dato>
+                        </dl>
                     </div>
                 </div>
 
-                <h4 className="text-sm font-semibold text-text uppercase tracking-wider mb-3">
-                    Límites y costos del contrato
-                </h4>
+                <TituloSeccion>Límites y costos del contrato</TituloSeccion>
                 {contrato ? (
                     <TablaContrato contrato={contrato} />
                 ) : (
-                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-                        <p className="text-sm text-yellow-700">Este cliente no tiene un contrato activo registrado.</p>
+                    <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                        Este cliente no tiene un contrato activo registrado.
                     </div>
                 )}
 
-                <h4 className="text-sm font-semibold text-text uppercase tracking-wider mb-3">
-                    Instalaciones activas
-                </h4>
-                <div className="grid grid-cols-1 gap-3 mb-6">
-                    <ListaInstalaciones instalaciones={fullData?.instalaciones_activas} />
-                </div>
+                <TituloSeccion>Instalaciones activas</TituloSeccion>
+                <ListaInstalaciones instalaciones={fullData?.instalaciones_activas} />
             </>
         );
     };
 
     return (
         <div ref={dialogoRef} tabIndex={-1} className="fixed inset-0 z-50 overflow-y-auto focus:outline-none" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-            <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-                <div
-                    className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
-                    aria-hidden="true"
-                    onClick={onClose}
-                ></div>
+            <div
+                className="fixed inset-0 bg-zinc-950/40 transition-opacity"
+                aria-hidden="true"
+                onClick={onClose}
+            ></div>
 
-                <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+            <div className="relative flex min-h-full items-end justify-center p-4 sm:items-center sm:p-6">
+                <div className="relative w-full overflow-hidden rounded-xl border border-zinc-200 bg-white text-left shadow-flotante sm:max-w-3xl">
 
-                <div className="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full animate-scale-in">
-
-                    <div className="bg-primary px-6 py-4 flex justify-between items-center">
-                        <div>
-                            <h3 className="text-xl leading-6 font-bold text-white" id="modal-title">
+                    <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-6 py-4">
+                        <div className="min-w-0">
+                            <h3 className="truncate text-base font-semibold text-zinc-900" id="modal-title">
                                 {cliente.nombre}
                             </h3>
-                            <p className="text-white text-sm mt-1">
+                            <p className="mt-0.5 truncate text-sm text-zinc-500">
                                 {cliente.razon_social || 'Sin razón social'}
                             </p>
                         </div>
@@ -293,31 +254,23 @@ export const DetalleClienteModal: React.FC<DetalleClienteModalProps> = ({ client
                             onClick={onClose}
                             type="button"
                             aria-label="Cerrar"
-                            className="text-white hover:text-gray-200 focus:outline-none"
+                            className="pf-boton-icono -mr-2 flex-shrink-0"
                         >
-                            <X className="h-6 w-6" />
+                            <X aria-hidden="true" className="h-4 w-4" />
                         </button>
                     </div>
 
-                    <div className="px-6 py-6">
+                    <div className="max-h-[70vh] overflow-y-auto px-6 py-5 custom-scrollbar">
                         {renderContenido()}
                     </div>
 
-                    <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3">
-                        <button
-                            type="button"
-                            className="inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 sm:text-sm"
-                            onClick={onClose}
-                        >
+                    <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 bg-zinc-50/60 px-6 py-4 sm:flex-row sm:justify-end">
+                        <Boton onClick={onClose}>
                             Cerrar
-                        </button>
-                        <button
-                            type="button"
-                            className="inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary text-base font-medium text-white hover:bg-primary-hover sm:text-sm"
-                            onClick={() => window.print()}
-                        >
+                        </Boton>
+                        <Boton icono={<Printer aria-hidden="true" className="h-4 w-4" />} onClick={() => window.print()}>
                             Imprimir
-                        </button>
+                        </Boton>
                     </div>
                 </div>
             </div>

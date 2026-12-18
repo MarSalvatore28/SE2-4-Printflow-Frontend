@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { BuscadorInteligente } from '@components/Shared/BuscadorInteligente';
+import { Boton } from '@components/ui/Boton';
+import { Etiqueta } from '@components/ui/Etiqueta';
 import { fetchUltimaLectura } from '@services/Maquinas/reemplazos.service';
 import type { Maquina } from '@models/Maquina/maquina.types';
 import type { LecturaAprobada, ReemplazoFormData } from '@models/Maquina/reemplazo.types';
@@ -42,8 +44,21 @@ const hoyLocal = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const inputClass = (conError: boolean) =>
-    `w-full rounded-md border px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary ${conError ? 'border-red-500' : 'border-gray-300'}`;
+// Campo con el estilo común; en rojo solo si ya se intentó registrar y falló la validación
+const inputClass = (conError: boolean, base: 'pf-input' | 'pf-select' = 'pf-input') =>
+    `${base} ${conError ? '!border-red-400 focus:!ring-red-500/15' : ''}`;
+
+// Asterisco de campo obligatorio
+const Obligatorio = () => <span className="text-granate-700" aria-hidden="true">*</span>;
+
+// Bloque del formulario: subtítulo, una línea de ayuda y sus campos; separado del anterior por una línea
+const Seccion: FC<{ titulo: string; ayuda: string; primera?: boolean; children: ReactNode }> = ({ titulo, ayuda, primera = false, children }) => (
+    <section className={primera ? '' : 'mt-6 border-t border-zinc-200 pt-6'}>
+        <h3 className="text-sm font-semibold text-zinc-900">{titulo}</h3>
+        <p className="mt-0.5 mb-4 text-xs text-zinc-500">{ayuda}</p>
+        {children}
+    </section>
+);
 
 // Cada palabra debe aparecer en la serie, el modelo, la IP, el cliente o el área
 const filtrar = (lista: Maquina[], termino: string) => {
@@ -56,17 +71,17 @@ const filtrar = (lista: Maquina[], termino: string) => {
 
 // Bajo el campo: el error, o si no hay error la ayuda
 const textoBajoCampo = (error: string | undefined, ayuda: ReactNode) => {
-    if (error) return <p className="mt-1 text-sm text-red-600">{error}</p>;
-    if (ayuda) return <p className="mt-1 text-xs text-gray-500">{ayuda}</p>;
+    if (error) return <p className="pf-error">{error}</p>;
+    if (ayuda) return <p className="pf-ayuda">{ayuda}</p>;
     return null;
 };
 
 // B/N en lugar de BN en las etiquetas
 const etiquetaTipo = (tipo: string) => (tipo === 'BN' ? 'B/N' : tipo);
 
-const Campo: FC<{ id: string; label: string; error?: string; ayuda?: ReactNode; children: ReactNode }> = ({ id, label, error, ayuda, children }) => (
+const Campo: FC<{ id: string; label: string; obligatorio?: boolean; error?: string; ayuda?: ReactNode; children: ReactNode }> = ({ id, label, obligatorio = false, error, ayuda, children }) => (
     <div>
-        <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
+        <label htmlFor={id} className="pf-label">{label}{obligatorio && <> <Obligatorio /></>}</label>
         {children}
         {textoBajoCampo(error, ayuda)}
     </div>
@@ -76,7 +91,7 @@ const TextoLectura: FC<{ lectura: LecturaAprobada | null | undefined; sinLectura
     if (lectura === undefined) return null;
     if (lectura === null) return <>{sinLectura}</>;
     return (
-        <>Última lectura aprobada ({lectura.periodo}): B/N <span className="font-mono">{formatNumber(lectura.bn)}</span> · color <span className="font-mono">{formatNumber(lectura.color)}</span>. El contador no puede ser menor.</>
+        <>Última lectura aprobada ({lectura.periodo}): B/N <span className="tabular-nums font-medium text-zinc-700">{formatNumber(lectura.bn)}</span> · color <span className="tabular-nums font-medium text-zinc-700">{formatNumber(lectura.color)}</span>. El contador no puede ser menor.</>
     );
 };
 
@@ -155,9 +170,9 @@ export const ReemplazoForm: FC<ReemplazoFormProps> = ({ maquinas, tipos, isSubmi
     };
 
     const renderMaquina = (m: Maquina) => (
-        <div className="flex flex-col py-1">
-            <span className="font-semibold text-gray-900 text-sm font-mono">{m.serie}</span>
-            <span className="text-xs text-gray-500">
+        <div className="flex flex-col py-0.5">
+            <span className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{m.serie}</span>
+            <span className="text-xs text-zinc-500">
                 {m.modelo || 'Sin modelo'}
                 {m.tipo_impresion ? ` · ${etiquetaTipo(m.tipo_impresion)}` : ''}
                 {m.cliente_nombre ? ` · ${m.cliente_nombre}` : ''}
@@ -167,173 +182,176 @@ export const ReemplazoForm: FC<ReemplazoFormProps> = ({ maquinas, tipos, isSubmi
         </div>
     );
 
-    const tarjeta = (m: Maquina, color: 'red' | 'green', detalle: ReactNode) => (
-        <div className={`mt-3 p-3 rounded-lg border text-sm ${color === 'red' ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
-            <p className="font-mono font-semibold text-gray-900">{m.serie}</p>
-            <p className="text-gray-600">{m.modelo || 'Sin modelo'}</p>
-            <p className="text-gray-600 mt-1">{detalle}</p>
+    // Resumen de la máquina elegida; el rótulo dice si sale o entra
+    const tarjeta = (m: Maquina, rotulo: 'Sale' | 'Entra', detalle: ReactNode) => (
+        <div className="mt-3 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-3 text-sm">
+            <div className="flex items-center justify-between gap-2">
+                <p className="font-mono text-[13px] font-medium tabular-nums text-zinc-900">{m.serie}</p>
+                <Etiqueta tono={rotulo === 'Sale' ? 'neutro' : 'exito'} punto>{rotulo}</Etiqueta>
+            </div>
+            <p className="text-zinc-600">{m.modelo || 'Sin modelo'}</p>
+            <p className="mt-1 text-xs text-zinc-500">{detalle}</p>
         </div>
     );
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col">
             {errorApi && (
-                <div ref={alertaRef} role="alert" data-testid="error-reemplazo" className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-200">
+                <div ref={alertaRef} role="alert" data-testid="error-reemplazo" className="mb-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                     {errorApi}
                 </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-6 items-start">
-                <div>
-                    <p className="block text-sm font-medium text-gray-700 mb-2">Máquina saliente (dañada) *</p>
-                    <BuscadorInteligente<Maquina>
-                        placeholder="Buscar asignada: serie, modelo, IP o cliente"
-                        buscarFn={async (t) => filtrar(asignadas, t)}
-                        itemsCompletos={asignadas}
-                        getItemKey={(m) => m.id_maquina}
-                        getItemLabel={(m) => m.serie}
-                        onSeleccionar={(m) => {
-                            setSaliente(m);
-                            setLecturaSaliente(undefined);
-                            setErrores(prev => ({ ...prev, saliente: undefined, entrante: undefined }));
-                        }}
-                        onClear={() => { setSaliente(null); setLecturaSaliente(undefined); }}
-                        renderItem={renderMaquina}
-                    />
-                    {errores.saliente && <p className="mt-1 text-sm text-red-600">{errores.saliente}</p>}
-                    {saliente && tarjeta(saliente, 'red', (
-                        <>
-                            {saliente.cliente_nombre} · {saliente.area_nombre}
-                            {saliente.ip ? ` · IP ${saliente.ip}` : ''}
-                            {saliente.fecha_instalacion ? ` · instalada el ${formatFechaISO(saliente.fecha_instalacion)}` : ''}
-                        </>
-                    ))}
+            <Seccion titulo="Las máquinas" ayuda="La saliente debe estar asignada; la entrante, activa y libre." primera>
+                <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-5 items-start">
+                    <div>
+                        <p className="pf-label">Máquina saliente (dañada) <Obligatorio /></p>
+                        <BuscadorInteligente<Maquina>
+                            placeholder="Buscar asignada: serie, modelo, IP o cliente"
+                            buscarFn={async (t) => filtrar(asignadas, t)}
+                            itemsCompletos={asignadas}
+                            getItemKey={(m) => m.id_maquina}
+                            getItemLabel={(m) => m.serie}
+                            onSeleccionar={(m) => {
+                                setSaliente(m);
+                                setLecturaSaliente(undefined);
+                                setErrores(prev => ({ ...prev, saliente: undefined, entrante: undefined }));
+                            }}
+                            onClear={() => { setSaliente(null); setLecturaSaliente(undefined); }}
+                            renderItem={renderMaquina}
+                        />
+                        {errores.saliente && <p className="pf-error">{errores.saliente}</p>}
+                        {saliente && tarjeta(saliente, 'Sale', (
+                            <>
+                                {saliente.cliente_nombre} · {saliente.area_nombre}
+                                {saliente.ip ? ` · IP ${saliente.ip}` : ''}
+                                {saliente.fecha_instalacion ? ` · instalada el ${formatFechaISO(saliente.fecha_instalacion)}` : ''}
+                            </>
+                        ))}
+                    </div>
+
+                    <div className="hidden lg:flex items-center justify-center pt-8 text-zinc-300">
+                        <ArrowRight aria-hidden="true" className="w-5 h-5" />
+                    </div>
+
+                    <div>
+                        <p className="pf-label">Máquina entrante (reemplazo) <Obligatorio /></p>
+                        <BuscadorInteligente<Maquina>
+                            placeholder="Buscar libre: serie o modelo"
+                            buscarFn={async (t) => filtrar(libres, t)}
+                            itemsCompletos={libres}
+                            getItemKey={(m) => m.id_maquina}
+                            getItemLabel={(m) => m.serie}
+                            onSeleccionar={(m) => {
+                                setEntrante(m);
+                                setLecturaEntrante(undefined);
+                                setErrores(prev => ({ ...prev, entrante: undefined }));
+                            }}
+                            onClear={() => { setEntrante(null); setLecturaEntrante(undefined); }}
+                            renderItem={renderMaquina}
+                        />
+                        {errores.entrante && <p className="pf-error">{errores.entrante}</p>}
+                        {libres.length === 0 && (
+                            <p className="pf-ayuda">No hay máquinas activas sin asignación. Créala primero en la pestaña «Nueva máquina».</p>
+                        )}
+                        {entrante && tarjeta(entrante, 'Entra', (
+                            saliente
+                                ? <>Quedará asignada en {saliente.cliente_nombre} · {saliente.area_nombre}, con el mismo contrato{saliente.ip ? ` e IP ${valores.ip_address.trim() || saliente.ip}` : ''}</>
+                                : <>Libre · se asigna en el área de la saliente</>
+                        ))}
+                    </div>
+                </div>
+            </Seccion>
+
+            <Seccion titulo="El cambio" ayuda="Cuándo se dañó, cuándo se instaló la entrante y por qué.">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-5 gap-y-5">
+                    <Campo id="reemplazo-fecha-danio" label="Fecha del daño" obligatorio error={errores.fecha_danio} ayuda="Ese día se retira la asignación de la saliente">
+                        <input id="reemplazo-fecha-danio" type="date" max={hoy} className={inputClass(!!errores.fecha_danio)}
+                            value={valores.fecha_danio} onChange={(e) => cambiar('fecha_danio', e.target.value)} />
+                    </Campo>
+                    <Campo id="reemplazo-fecha-instalacion" label="Instalación de la entrante" obligatorio error={errores.fecha_instalacion_entrante} ayuda="Igual o posterior a la fecha del daño">
+                        <input id="reemplazo-fecha-instalacion" type="date" min={valores.fecha_danio || undefined} max={hoy}
+                            className={inputClass(!!errores.fecha_instalacion_entrante)}
+                            value={valores.fecha_instalacion_entrante} onChange={(e) => cambiar('fecha_instalacion_entrante', e.target.value)} />
+                    </Campo>
+                    <Campo id="reemplazo-periodo" label="Período afectado" obligatorio error={errores.periodo_afectado} ayuda="Mes del daño, o el siguiente si ocurrió después del corte">
+                        <input id="reemplazo-periodo" type="month" className={inputClass(!!errores.periodo_afectado)}
+                            value={valores.periodo_afectado} onChange={(e) => cambiar('periodo_afectado', e.target.value)} />
+                    </Campo>
+                    <Campo id="reemplazo-tipo" label="Tipo de cambio" obligatorio error={errores.tipo_cambio}>
+                        <select id="reemplazo-tipo" className={inputClass(!!errores.tipo_cambio, 'pf-select')}
+                            value={valores.tipo_cambio} onChange={(e) => cambiar('tipo_cambio', e.target.value)}>
+                            <option value="">Selecciona…</option>
+                            {tipos.map(t => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                    </Campo>
+                    <div className="md:col-span-2">
+                        <Campo id="reemplazo-razon" label="Razón del cambio" obligatorio error={errores.razon_cambio}>
+                            <textarea id="reemplazo-razon" rows={2} maxLength={500} className={inputClass(!!errores.razon_cambio)}
+                                placeholder="Ej.: Falla del fusor, la impresora dejó de imprimir"
+                                value={valores.razon_cambio} onChange={(e) => cambiar('razon_cambio', e.target.value)} />
+                        </Campo>
+                    </div>
+                </div>
+            </Seccion>
+
+            <Seccion titulo="Contadores" ayuda="Total B/N y total color de cada equipo (impresiones + copias), y la IP de la entrante.">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <fieldset className="rounded-md border border-zinc-200 p-4">
+                        <legend className="px-1.5 text-[13px] font-medium text-zinc-900">Contador final de la saliente (al salir)</legend>
+                        <div className="grid grid-cols-2 gap-4">
+                            <Campo id="reemplazo-sal-bn" label="B/N" obligatorio error={errores.contador_final_saliente_bn}>
+                                <input id="reemplazo-sal-bn" inputMode="numeric" className={`${inputClass(!!errores.contador_final_saliente_bn)} tabular-nums`}
+                                    value={valores.contador_final_saliente_bn} onChange={(e) => cambiar('contador_final_saliente_bn', e.target.value)} />
+                            </Campo>
+                            <Campo id="reemplazo-sal-color" label="Color" obligatorio error={errores.contador_final_saliente_color}>
+                                <input id="reemplazo-sal-color" inputMode="numeric" className={`${inputClass(!!errores.contador_final_saliente_color)} tabular-nums`}
+                                    value={valores.contador_final_saliente_color} onChange={(e) => cambiar('contador_final_saliente_color', e.target.value)} />
+                            </Campo>
+                        </div>
+                        <p className="mt-3 text-xs text-zinc-500">
+                            {saliente
+                                ? <TextoLectura lectura={lecturaSaliente} sinLectura="Sin lecturas aprobadas antes de este período." />
+                                : 'Total B/N y total color del equipo (impresiones + copias).'}
+                        </p>
+                    </fieldset>
+
+                    <fieldset className="rounded-md border border-zinc-200 p-4">
+                        <legend className="px-1.5 text-[13px] font-medium text-zinc-900">Contador inicial de la entrante (al entrar)</legend>
+                        <div className="grid grid-cols-2 gap-4">
+                            <Campo id="reemplazo-ent-bn" label="B/N" obligatorio error={errores.contador_inicial_entrante_bn}>
+                                <input id="reemplazo-ent-bn" inputMode="numeric" className={`${inputClass(!!errores.contador_inicial_entrante_bn)} tabular-nums`}
+                                    value={valores.contador_inicial_entrante_bn} onChange={(e) => cambiar('contador_inicial_entrante_bn', e.target.value)} />
+                            </Campo>
+                            <Campo id="reemplazo-ent-color" label="Color" obligatorio error={errores.contador_inicial_entrante_color}>
+                                <input id="reemplazo-ent-color" inputMode="numeric" className={`${inputClass(!!errores.contador_inicial_entrante_color)} tabular-nums`}
+                                    value={valores.contador_inicial_entrante_color} onChange={(e) => cambiar('contador_inicial_entrante_color', e.target.value)} />
+                            </Campo>
+                        </div>
+                        <p className="mt-3 text-xs text-zinc-500">
+                            {entrante
+                                ? <TextoLectura lectura={lecturaEntrante} sinLectura="Máquina sin lecturas anteriores: anota lo que marca al instalarse." />
+                                : 'Lo que marca la entrante al instalarse; su consumo del mes parte de aquí.'}
+                        </p>
+                    </fieldset>
                 </div>
 
-                <div className="hidden lg:flex items-center justify-center pt-9 text-gray-400">
-                    <ArrowRight className="w-6 h-6" />
-                </div>
-
-                <div>
-                    <p className="block text-sm font-medium text-gray-700 mb-2">Máquina entrante (reemplazo) *</p>
-                    <BuscadorInteligente<Maquina>
-                        placeholder="Buscar libre: serie o modelo"
-                        buscarFn={async (t) => filtrar(libres, t)}
-                        itemsCompletos={libres}
-                        getItemKey={(m) => m.id_maquina}
-                        getItemLabel={(m) => m.serie}
-                        onSeleccionar={(m) => {
-                            setEntrante(m);
-                            setLecturaEntrante(undefined);
-                            setErrores(prev => ({ ...prev, entrante: undefined }));
-                        }}
-                        onClear={() => { setEntrante(null); setLecturaEntrante(undefined); }}
-                        renderItem={renderMaquina}
-                    />
-                    {errores.entrante && <p className="mt-1 text-sm text-red-600">{errores.entrante}</p>}
-                    {libres.length === 0 && (
-                        <p className="mt-1 text-xs text-gray-500">No hay máquinas activas sin asignación. Créela primero en la pestaña Agregar.</p>
-                    )}
-                    {entrante && tarjeta(entrante, 'green', (
-                        saliente
-                            ? <>Quedará asignada en {saliente.cliente_nombre} · {saliente.area_nombre}, con el mismo contrato{saliente.ip ? ` e IP ${valores.ip_address.trim() || saliente.ip}` : ''}</>
-                            : <>Libre · se asigna en el área de la saliente</>
-                    ))}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-6">
-                <Campo id="reemplazo-fecha-danio" label="Fecha del daño *" error={errores.fecha_danio} ayuda="Ese día se retira la asignación de la saliente">
-                    <input id="reemplazo-fecha-danio" type="date" max={hoy} className={inputClass(!!errores.fecha_danio)}
-                        value={valores.fecha_danio} onChange={(e) => cambiar('fecha_danio', e.target.value)} />
-                </Campo>
-                <Campo id="reemplazo-fecha-instalacion" label="Instalación de la entrante *" error={errores.fecha_instalacion_entrante} ayuda="Igual o posterior a la fecha del daño">
-                    <input id="reemplazo-fecha-instalacion" type="date" min={valores.fecha_danio || undefined} max={hoy}
-                        className={inputClass(!!errores.fecha_instalacion_entrante)}
-                        value={valores.fecha_instalacion_entrante} onChange={(e) => cambiar('fecha_instalacion_entrante', e.target.value)} />
-                </Campo>
-                <Campo id="reemplazo-periodo" label="Período afectado *" error={errores.periodo_afectado} ayuda="Mes del daño, o el siguiente si ocurrió después del corte">
-                    <input id="reemplazo-periodo" type="month" className={inputClass(!!errores.periodo_afectado)}
-                        value={valores.periodo_afectado} onChange={(e) => cambiar('periodo_afectado', e.target.value)} />
-                </Campo>
-                <Campo id="reemplazo-tipo" label="Tipo de cambio *" error={errores.tipo_cambio}>
-                    <select id="reemplazo-tipo" className={inputClass(!!errores.tipo_cambio)}
-                        value={valores.tipo_cambio} onChange={(e) => cambiar('tipo_cambio', e.target.value)}>
-                        <option value="">Seleccione...</option>
-                        {tipos.map(t => <option key={t} value={t}>{t}</option>)}
-                    </select>
-                </Campo>
-                <div className="md:col-span-2">
-                    <Campo id="reemplazo-razon" label="Razón del cambio *" error={errores.razon_cambio}>
-                        <textarea id="reemplazo-razon" rows={2} maxLength={500} className={inputClass(!!errores.razon_cambio)}
-                            placeholder="Ej: Falla del fusor, la impresora dejó de imprimir"
-                            value={valores.razon_cambio} onChange={(e) => cambiar('razon_cambio', e.target.value)} />
+                <div className="mt-5 md:w-1/3">
+                    <Campo id="reemplazo-ip" label="IP de la entrante" error={errores.ip_address}
+                        ayuda={saliente?.ip ? `Vacío = la misma IP de la saliente (${saliente.ip})` : 'Vacío = la misma IP de la saliente'}>
+                        <input id="reemplazo-ip" className={`${inputClass(!!errores.ip_address)} font-mono`} placeholder={saliente?.ip || '10.20.1.12' /* NOSONAR: IP de ejemplo del placeholder, no se usa para conectarse */}
+                            value={valores.ip_address} onChange={(e) => cambiar('ip_address', e.target.value)} maxLength={15} />
                     </Campo>
                 </div>
-            </div>
+            </Seccion>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <fieldset className="border border-red-200 rounded-lg p-4">
-                    <legend className="px-2 text-sm font-semibold text-red-800">Contador final de la saliente (al salir)</legend>
-                    <div className="grid grid-cols-2 gap-4">
-                        <Campo id="reemplazo-sal-bn" label="B/N *" error={errores.contador_final_saliente_bn}>
-                            <input id="reemplazo-sal-bn" inputMode="numeric" className={`${inputClass(!!errores.contador_final_saliente_bn)} font-mono`}
-                                value={valores.contador_final_saliente_bn} onChange={(e) => cambiar('contador_final_saliente_bn', e.target.value)} />
-                        </Campo>
-                        <Campo id="reemplazo-sal-color" label="Color *" error={errores.contador_final_saliente_color}>
-                            <input id="reemplazo-sal-color" inputMode="numeric" className={`${inputClass(!!errores.contador_final_saliente_color)} font-mono`}
-                                value={valores.contador_final_saliente_color} onChange={(e) => cambiar('contador_final_saliente_color', e.target.value)} />
-                        </Campo>
-                    </div>
-                    <p className="mt-3 text-xs text-gray-500">
-                        {saliente
-                            ? <TextoLectura lectura={lecturaSaliente} sinLectura="Sin lecturas aprobadas antes de este período." />
-                            : 'Total B/N y total color del equipo (impresiones + copias).'}
-                    </p>
-                </fieldset>
-
-                <fieldset className="border border-green-200 rounded-lg p-4">
-                    <legend className="px-2 text-sm font-semibold text-green-800">Contador inicial de la entrante (al entrar)</legend>
-                    <div className="grid grid-cols-2 gap-4">
-                        <Campo id="reemplazo-ent-bn" label="B/N *" error={errores.contador_inicial_entrante_bn}>
-                            <input id="reemplazo-ent-bn" inputMode="numeric" className={`${inputClass(!!errores.contador_inicial_entrante_bn)} font-mono`}
-                                value={valores.contador_inicial_entrante_bn} onChange={(e) => cambiar('contador_inicial_entrante_bn', e.target.value)} />
-                        </Campo>
-                        <Campo id="reemplazo-ent-color" label="Color *" error={errores.contador_inicial_entrante_color}>
-                            <input id="reemplazo-ent-color" inputMode="numeric" className={`${inputClass(!!errores.contador_inicial_entrante_color)} font-mono`}
-                                value={valores.contador_inicial_entrante_color} onChange={(e) => cambiar('contador_inicial_entrante_color', e.target.value)} />
-                        </Campo>
-                    </div>
-                    <p className="mt-3 text-xs text-gray-500">
-                        {entrante
-                            ? <TextoLectura lectura={lecturaEntrante} sinLectura="Máquina sin lecturas anteriores: anote lo que marca al instalarse." />
-                            : 'Lo que marca la entrante al instalarse; su consumo del mes parte de aquí.'}
-                    </p>
-                </fieldset>
-            </div>
-
-            <div className="md:w-1/3">
-                <Campo id="reemplazo-ip" label="IP de la entrante" error={errores.ip_address}
-                    ayuda={saliente?.ip ? `Vacío = la misma IP de la saliente (${saliente.ip})` : 'Vacío = la misma IP de la saliente'}>
-                    <input id="reemplazo-ip" className={`${inputClass(!!errores.ip_address)} font-mono`} placeholder={saliente?.ip || '10.20.1.12' /* NOSONAR: IP de ejemplo del placeholder, no se usa para conectarse */}
-                        value={valores.ip_address} onChange={(e) => cambiar('ip_address', e.target.value)} maxLength={15} />
-                </Campo>
-            </div>
-
-            <div className="flex justify-end gap-4">
-                <button type="button" onClick={onCancel} disabled={isSubmitting}
-                    className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50">
+            <div className="-mx-5 -mb-5 mt-6 flex flex-col-reverse gap-2 rounded-b-lg border-t border-zinc-200 bg-zinc-50/60 px-5 py-4 sm:flex-row sm:justify-end">
+                <Boton onClick={onCancel} disabled={isSubmitting}>
                     Cancelar
-                </button>
-                <button type="button" onClick={handleGuardar} disabled={isSubmitting}
-                    className="px-6 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors disabled:opacity-50 flex items-center gap-2">
-                    {isSubmitting ? (
-                        <>
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                            Registrando...
-                        </>
-                    ) : 'Registrar reemplazo'}
-                </button>
+                </Boton>
+                <Boton variante="primario" onClick={handleGuardar} cargando={isSubmitting}>
+                    {isSubmitting ? 'Registrando…' : 'Registrar reemplazo'}
+                </Boton>
             </div>
         </div>
     );

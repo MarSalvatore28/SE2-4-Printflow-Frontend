@@ -139,7 +139,9 @@ export const sincronizarUsuarioConToken = (token: string): boolean => {
 
 // Aviso para la pantalla de login cuando la sesión terminó sola (venció o el usuario fue desactivado)
 const CLAVE_AVISO_LOGIN = 'aviso-login';
-export const AVISO_SESION_TERMINADA = 'Tu sesión terminó: venció por inactividad o fue cerrada. Inicia sesión de nuevo.';
+// Cubre los tres motivos del backend: inactividad, el tope de horas de la sesión (SESION_MAXIMA_HORAS)
+// y un cambio en el usuario (contraseña, rol o desactivación)
+export const AVISO_SESION_TERMINADA = 'Tu sesión terminó: por inactividad, por llegar a su tiempo máximo o porque cambiaron tu usuario. Inicia sesión de nuevo.';
 
 export const avisarSesionTerminada = () => {
     try {

@@ -73,7 +73,7 @@ export const periodoEnLetras = (periodo: string): string => {
 };
 
 // Mismo formato que «Generado el» de la tarjeta de totales
-const formatoGeneracion = new Intl.DateTimeFormat('es-EC', {
+const formatoGeneracion = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil',
   day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
 });
 

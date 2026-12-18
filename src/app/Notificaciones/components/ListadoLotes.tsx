@@ -21,10 +21,10 @@ const Fecha = ({ valor }: { valor: string | null }) =>
   valor ? (
     <div className="flex flex-col items-center">
       <span className="text-xs font-medium text-gray-900 whitespace-nowrap">
-        {new Date(valor).toLocaleDateString('es-EC', { year: 'numeric', month: 'short', day: 'numeric' })}
+        {new Date(valor).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil', year: 'numeric', month: 'short', day: 'numeric' })}
       </span>
       <span className="text-xs text-gray-500 whitespace-nowrap">
-        {new Date(valor).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}
+        {new Date(valor).toLocaleTimeString('es-EC', { timeZone: 'America/Guayaquil', hour: '2-digit', minute: '2-digit' })}
       </span>
     </div>
   ) : (

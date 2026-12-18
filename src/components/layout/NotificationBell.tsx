@@ -13,7 +13,7 @@ const haceCuanto = (fecha: string) => {
     if (minutos < 60) return `hace ${minutos} min`;
     const horas = Math.floor(minutos / 60);
     if (horas < 24) return `hace ${horas} h`;
-    return new Date(fecha).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
+    return new Date(fecha).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil', day: 'numeric', month: 'short' });
 };
 
 interface NotificationBellProps {

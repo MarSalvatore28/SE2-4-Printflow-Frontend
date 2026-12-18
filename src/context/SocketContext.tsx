@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { useAuth } from '@context/AuthContext';
-import { getToken } from '@services/Auth/auth.service';
+import { getToken, validateToken } from '@services/Auth/auth.service';
 
 interface SocketContextType {
     socket: Socket | null;
@@ -42,6 +42,10 @@ export const SocketProvider = ({ children }: { children: ReactNode }) => {
             // Si el backend rechazó el token, Socket.IO no reintenta solo
             if (!nuevo.active) {
                 console.warn('Notificaciones en tiempo real sin conexión:', err.message);
+                // ¿Terminó la sesión (tope de horas, contraseña o rol cambiados, usuario desactivado)?
+                // validateToken lo pregunta a la API: con un 401 cierra la sesión y lleva al login, en
+                // vez de reintentar el socket para siempre. Si la sesión sigue, no hace nada.
+                validateToken().catch(() => undefined);
                 clearTimeout(reintento);
                 reintento = setTimeout(() => nuevo.connect(), REINTENTO_MS);
             }

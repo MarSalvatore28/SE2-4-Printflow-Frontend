@@ -447,14 +447,14 @@ const NotificacionesPage = () => {
       render: (notif: Notificacion) => (
         <div className="flex flex-wrap items-center justify-center gap-2">
           <span className="text-xs font-medium text-gray-900 whitespace-nowrap">
-            {new Date(notif.fecha_creacion).toLocaleDateString("es-ES", {
+            {new Date(notif.fecha_creacion).toLocaleDateString("es-EC", { timeZone: 'America/Guayaquil',
               year: "numeric",
               month: "short",
               day: "numeric",
             })}
           </span>
           <span className="text-xs text-gray-500 whitespace-nowrap">
-            {new Date(notif.fecha_creacion).toLocaleTimeString("es-ES", {
+            {new Date(notif.fecha_creacion).toLocaleTimeString("es-EC", { timeZone: 'America/Guayaquil',
               hour: "2-digit",
               minute: "2-digit",
             })}
@@ -462,7 +462,7 @@ const NotificacionesPage = () => {
           {notif.fecha_lectura && (
             <span className="text-xs text-green-600 whitespace-nowrap">
               Leída:{" "}
-              {new Date(notif.fecha_lectura).toLocaleDateString("es-ES", {
+              {new Date(notif.fecha_lectura).toLocaleDateString("es-EC", { timeZone: 'America/Guayaquil',
                 month: "short",
                 day: "numeric",
               })}

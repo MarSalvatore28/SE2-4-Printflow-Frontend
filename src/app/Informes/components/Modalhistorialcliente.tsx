@@ -35,7 +35,7 @@ export const ModalHistorialCliente: React.FC<ModalHistorialClienteProps> = ({
     }, [isOpen, clienteId]);
 
     const formatearFecha = (fecha: string): string => {
-        return new Date(fecha).toLocaleString('es-EC', {
+        return new Date(fecha).toLocaleString('es-EC', { timeZone: 'America/Guayaquil',
             year: 'numeric',
             month: 'long',
             day: 'numeric',

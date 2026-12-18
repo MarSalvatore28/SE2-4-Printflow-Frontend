@@ -1,4 +1,5 @@
 import React from 'react';
+import { Boton } from '@components/ui/Boton';
 
 interface ClientesFormActionProps {
     onSave: () => void;
@@ -17,30 +18,13 @@ export const ClientesFormAction: React.FC<ClientesFormActionProps> = ({
 }) => {
     const textoGuardar = saveLabel || (isEditing ? 'Actualizar cliente' : 'Guardar cliente');
     return (
-        <div className="mt-12 flex justify-end gap-4">
-            <button
-                type="button"
-                onClick={onCancel}
-                disabled={isSubmitting}
-                className="px-6 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-            >
+        <div className="mt-6 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-zinc-200 bg-zinc-50/60 px-5 py-4 rounded-b-lg sm:flex-row sm:justify-end">
+            <Boton onClick={onCancel} disabled={isSubmitting}>
                 Cancelar
-            </button>
-            <button
-                type="button"
-                onClick={onSave}
-                disabled={isSubmitting}
-                className="px-6 py-2 bg-black text-white rounded-md hover:bg-gray-900 transition-colors disabled:opacity-50 flex items-center gap-2"
-            >
-                {isSubmitting ? (
-                    <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        Guardando...
-                    </>
-                ) : (
-                    textoGuardar
-                )}
-            </button>
+            </Boton>
+            <Boton variante="primario" onClick={onSave} cargando={isSubmitting}>
+                {isSubmitting ? 'Guardando…' : textoGuardar}
+            </Boton>
         </div>
     );
 };

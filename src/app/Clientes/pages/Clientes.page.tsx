@@ -36,7 +36,11 @@ import {
     hoyLocal,
     normalizarFacturacion,
 } from '@app/Clientes/utils/formularioCliente';
-import { clasePestana } from '@utils/pestanas';
+import { CLASE_BARRA_PESTANAS, clasePestana } from '@utils/pestanas';
+import { Loader2, Plus, RotateCcw } from 'lucide-react';
+import { Boton } from '@components/ui/Boton';
+import { EncabezadoPagina } from '@components/ui/EncabezadoPagina';
+import { Tarjeta } from '@components/ui/Tarjeta';
 
 // Formulario vacío. Es una función: la fecha de inicio es la de hoy al abrir el formulario
 // (antes se calculaba una sola vez, al cargar la página, y en UTC).
@@ -100,28 +104,24 @@ const contratoEnFormulario = (contrato: Contrato) => ({
 
 // Tarjeta de un formulario con su título y descripción
 const PanelFormulario = ({ titulo, descripcion, children }: { titulo: string; descripcion: string; children: ReactNode }) => (
-    <div className="bg-white border border-gray-200 rounded-lg p-4 sm:p-8">
-        <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-800">{titulo}</h2>
-            <p className="text-sm text-gray-500 mt-1">{descripcion}</p>
-        </div>
-        <hr className="border-gray-200 mb-8" />
+    <Tarjeta titulo={titulo} descripcion={descripcion} className="max-w-4xl">
         {children}
-    </div>
+    </Tarjeta>
 );
 
 // Mientras carga, un indicador; si falló, el error; si no, la lista
 const EstadoLista = ({ cargando, error, children }: { cargando: boolean; error: string | null; children: ReactNode }) => {
     if (cargando) {
         return (
-            <div className="flex justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+            <div role="status" className="pf-tarjeta flex items-center justify-center gap-2 py-16 text-sm text-zinc-500">
+                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                Cargando clientes…
             </div>
         );
     }
     if (error) {
         return (
-            <div className="p-4 bg-red-50 text-red-700 rounded-lg border border-red-100 italic">
+            <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 {error}
             </div>
         );
@@ -508,15 +508,15 @@ const ClientesPage = () => {
             return (
                 editandoContrato && !isEditing ? (
                     <PanelFormulario titulo="Editar contrato" descripcion="Busca y selecciona el cliente al que deseas modificarle su contrato actual.">
-                        <div className="bg-accent/10 border border-accent/50 rounded-lg p-6">
+                        <div>
                             <BusquedaInteligenteClientes
                                 key={`buscador-editar-${activeTab}`}
                                 onSeleccionar={handleSelectClientForContractEdit}
                                 placeholder="Buscar por nombre o RUC..."
                                 itemsCompletos={clientesConContrato}
                             />
-                            {loading && (<div className="mt-4 text-center text-gray-500">Cargando contrato...</div>)}
-                            {error && (<div className="mt-4 text-center text-red-600">{error}</div>)}
+                            {loading && (<p role="status" className="mt-3 text-sm text-zinc-500">Cargando contrato…</p>)}
+                            {error && (<p role="alert" className="mt-3 text-sm text-red-600">{error}</p>)}
                         </div>
                     </PanelFormulario>
                 ) : (
@@ -535,8 +535,8 @@ const ClientesPage = () => {
             );
         }
         return (
-            <div className="flex flex-col gap-6">
-                <div className="flex flex-col md:flex-row gap-4 items-end bg-gray-50 p-4 rounded-lg border border-gray-200">
+            <div className="flex flex-col gap-4">
+                <div className="flex flex-col md:flex-row gap-3 md:items-center">
                     <div className="flex-1 w-full">
                         <BusquedaInteligenteClientes
                             onSeleccionar={(c) => {
@@ -562,24 +562,26 @@ const ClientesPage = () => {
                         />
                     </div>
 
-                    <div className="flex items-center h-[42px] px-2 bg-white rounded-lg border border-gray-200">
+                    <div className="flex items-center h-9 px-3 bg-white rounded-md border border-zinc-300 shadow-sm">
                         <input
                             id="showInactive"
                             type="checkbox"
                             checked={showInactive}
                             onChange={(e) => setShowInactive(e.target.checked)}
-                            className="w-4 h-4 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2"
+                            className="h-4 w-4 rounded border-zinc-300 accent-granate-700"
                         />
-                        <label htmlFor="showInactive" className="ml-2 text-sm font-medium text-gray-700 cursor-pointer select-none">
+                        <label htmlFor="showInactive" className="ml-2 text-sm text-zinc-700 cursor-pointer select-none whitespace-nowrap">
                             Mostrar inactivos
                         </label>
                     </div>
 
                     <button
                         onClick={handleRefresh}
-                        className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium h-[42px]"
+                        type="button"
+                        className="pf-boton-fantasma"
                     >
-                        Ver todos
+                        <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                        Quitar filtros
                     </button>
                 </div>
 
@@ -595,23 +597,31 @@ const ClientesPage = () => {
     };
 
     return (
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-gray-200 mt-4">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">Gestión de clientes</h1>
+        <div>
+            <EncabezadoPagina
+                titulo="Clientes"
+                descripcion="Las empresas a las que DOX les instala impresoras, con su contrato de tarifas."
+                acciones={puedeEditarCatalogos && activeTab === 'listar' ? (
+                    <Boton variante="primario" icono={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => abrirPestana('agregar')}>
+                        Nuevo cliente
+                    </Boton>
+                ) : undefined}
+            />
             {!puedeEditarCatalogos && <AvisoSoloLectura acciones="crear, editar o desactivar clientes y contratos" />}
 
-            <div className="flex flex-wrap border-b border-gray-100 p-2 gap-2 md:gap-4">
+            <div className={CLASE_BARRA_PESTANAS}>
                 <button
                     onClick={() => setActiveTab('listar')}
                     className={clasePestana(activeTab === 'listar')}
                 >
-                    Listar
+                    Listado
                 </button>
                 {puedeEditarCatalogos && (<>
                 <button
                     onClick={() => abrirPestana('agregar')}
                     className={clasePestana(activeTab === 'agregar')}
                 >
-                    {isEditing && activeTab === 'agregar' ? 'Editar cliente' : 'Agregar'}
+                    {isEditing && activeTab === 'agregar' ? 'Editar cliente' : 'Nuevo cliente'}
                 </button>
                 <button
                     onClick={() => abrirPestana('Crear Contrato')}
@@ -628,9 +638,7 @@ const ClientesPage = () => {
                 </>)}
             </div>
 
-            <div className="py-4 md:p-8">
-                {renderPestana()}
-            </div>
+            {renderPestana()}
 
             {
                 isModalDetallesOpen && clienteSeleccionado && (
@@ -659,7 +667,7 @@ const ClientesPage = () => {
                 title={warningModal.title}
                 message={warningModal.message}
             />
-        </div >
+        </div>
     );
 };
 

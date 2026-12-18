@@ -9,7 +9,7 @@ interface ResumenConsolidadoProps {
     generadoEn: Date;
 }
 
-const formatoGeneracion = new Intl.DateTimeFormat('es-EC', {
+const formatoGeneracion = new Intl.DateTimeFormat('es-EC', { timeZone: 'America/Guayaquil',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

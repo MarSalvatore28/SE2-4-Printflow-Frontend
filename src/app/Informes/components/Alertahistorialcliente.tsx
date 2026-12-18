@@ -50,7 +50,7 @@ export const AlertaHistorialCliente: React.FC<AlertaHistorialClienteProps> = ({
     };
 
     const formatearFecha = (fecha: string): string => {
-        return new Date(fecha).toLocaleDateString('es-EC', {
+        return new Date(fecha).toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil',
             year: 'numeric',
             month: 'long',
             day: 'numeric'
